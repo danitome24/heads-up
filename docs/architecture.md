@@ -26,5 +26,9 @@ browser ──► app (Laravel + Inertia/React) ──► PostgreSQL ◄── w
   scheduler, run with Docker Compose: [ADR 0001](decisions/0001-tech-stack.md).
 - Authentication: the password-based auth that ships with the Laravel React starter kit
   (Fortify: login, registration, password reset, 2FA).
+- Subscriptions for users and systems; the audience is one hop (members and user subscribers of
+  the system and of the systems directly subscribed to it), calculated per event and never
+  stored: [ADR 0002](decisions/0002-subscriptions-and-audience.md).
+- Only a system's members can act on it; no other roles: [ADR 0003](decisions/0003-system-members.md).
 - `compose.yaml` is the **development** environment (bind-mounted code). A self-contained
   production image is tracked in [#6](https://github.com/danitome24/heads-up/issues/6).
