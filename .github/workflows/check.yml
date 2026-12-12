@@ -11,14 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Add your stack's setup here, for example:
-      # - uses: actions/setup-node@v4
-      #   with: { node-version: 22, cache: npm }
-      # - run: npm ci
-      #
-      # - uses: actions/setup-python@v5
-      #   with: { python-version: "3.12" }
-      # - run: pip install -r requirements-dev.txt
-
+      # Docker and Docker Compose come preinstalled on ubuntu-latest.
+      # check.sh builds the dev image, starts the stack and runs every tool inside it.
       - name: Full verification
         run: bash scripts/check.sh
+
+      - name: Docker Compose logs
+        if: failure()
+        run: docker compose logs --no-color

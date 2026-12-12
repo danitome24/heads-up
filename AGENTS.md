@@ -16,13 +16,24 @@ Stack: Laravel + Inertia/React/TypeScript, PostgreSQL, Docker Compose (see
 
 ## Repo map
 - `docs/` — project documentation (source of truth)
-- `scripts/check.sh` — full verification (tests + typecheck + lint). Not configured yet.
+- `app/`, `routes/`, `database/`, `resources/js/` — the Laravel app (React starter kit)
+- `tests/` — Pest tests (`Feature/`, `Unit/`, `Fixtures/`)
+- `compose.yaml`, `Dockerfile`, `docker/` — development environment (code bind-mounted)
+- `scripts/check.sh` — full verification (Pint, Larastan, Vite+ check, tsc, Pest), via Docker
+- `scripts/format.sh` — formats one file (Pint / Oxfmt) inside the running `app` container
 - `.claude/` — Leash hooks, commands and reviewer agent
 - `.github/workflows/check.yml` — CI, runs `scripts/check.sh`
 
 ## Commands
+Everything runs in Docker; no local PHP or Node is needed.
+- Install and run: `docker compose up -d` (first run installs dependencies, migrates and
+  builds assets). App: http://localhost:8000 · Mailpit: http://localhost:8025
+- Host ports: `APP_PORT` (default 8000) and `MAILPIT_PORT` (default 8025) env vars
+- Stop: `docker compose down` (add `-v` to also drop the database)
 - Full verification: `bash scripts/check.sh`
-- Install, single tests, run locally: pending until the skeleton and Docker setup exist.
+- Single test: `docker compose exec app php artisan test --filter=<name>`
+- Artisan / Composer / npm: `docker compose exec app php artisan <cmd>` (same for `composer`, `npm`)
+- Rebuild assets after frontend changes: `docker compose exec app npm run build`
 
 ## Documentation (read what's relevant BEFORE planning)
 - `docs/glossary.md` — domain terminology. Use these exact terms.
@@ -56,4 +67,5 @@ A task is NOT done until:
 ## Lessons learned
 <!-- Repeated agent mistakes. One line each. Review periodically:
      if something here can be automated, move it to a hook/linter and delete it. -->
-- ...
+- The Packagist `laravel/react-starter-kit` package is stale; scaffold with `laravel new --react`
+  (the installer pulls the current kit).

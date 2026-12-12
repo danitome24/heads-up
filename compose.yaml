@@ -1,0 +1,67 @@
+# Development environment. `docker compose up -d` installs and runs everything.
+# The code is bind-mounted, so edits on the host apply immediately.
+x-app: &app
+  build:
+    context: .
+    target: dev
+  image: heads-up-dev
+  volumes:
+    - .:/app
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app
+    environment:
+      BOOTSTRAP: "1"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18.7-trixie
+    environment:
+      # Same credentials as the app's .env (Compose reads it for interpolation).
+      POSTGRES_DB: ${DB_DATABASE:-heads_up}
+      POSTGRES_USER: ${DB_USERNAME:-heads_up}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
