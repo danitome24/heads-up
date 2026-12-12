@@ -5,6 +5,7 @@ x-app: &app
     context: .
     target: dev
   image: heads-up-dev
+  pull_policy: build
   volumes:
     - .:/app
   restart: unless-stopped
