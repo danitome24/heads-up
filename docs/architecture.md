@@ -24,3 +24,7 @@ browser ──► app (Laravel + Inertia/React) ──► PostgreSQL ◄── w
 <!-- One-line summary with a link to the ADR in docs/decisions/ -->
 - Laravel + Inertia/React/TypeScript, PostgreSQL, `database` queue, SMTP (Mailpit locally), worker +
   scheduler, run with Docker Compose: [ADR 0001](decisions/0001-tech-stack.md).
+- Authentication: the password-based auth that ships with the Laravel React starter kit
+  (Fortify: login, registration, password reset, 2FA).
+- `compose.yaml` is the **development** environment (bind-mounted code). A self-contained
+  production image is tracked in [#6](https://github.com/danitome24/heads-up/issues/6).

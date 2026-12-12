@@ -25,7 +25,11 @@ with a single, familiar command, without installing a language runtime.
 - **Environment:** our own `compose.yaml` with `app`, `worker`, `postgres` and `mailpit`
   services. `docker compose up -d` installs and runs everything; no local PHP is required.
 - **Quality tooling:** Pest (tests), Pint (PHP style), Larastan (PHP static analysis),
-  `tsc` (TypeScript typecheck), ESLint and Prettier. All of them run from `scripts/check.sh`.
+  `tsc` (TypeScript typecheck), and Vite+ (`vp check`: Oxlint + Oxfmt) for frontend lint and
+  formatting. All of them run from `scripts/check.sh`.
+
+  *Amended 2026-12-12 (#4):* originally ESLint and Prettier; the current Laravel React starter
+  kit ships Vite+ instead, so we use it rather than replacing it.
 
 ## Alternatives considered
 - **TypeScript / Node (e.g. Next.js or Hono):** ruled out because queues, workers, mail and

@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
 # Full project verification: used by the agent's Stop hook, by CI, and by you.
-# Must exit non-zero if anything fails. Fill in the commands for your stack.
+# Runs every tool inside the dev `app` container. Exits non-zero if anything fails.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# --- Uncomment / adapt for your stack -----------------------------------
+# Starts the stack if needed (first run installs everything) and waits until it's healthy.
+docker compose up -d --wait --wait-timeout 600
 
-# Node / TypeScript
-# npm run typecheck
-# npm run lint
-# npm test --silent
+run() {
+  echo "▶ $*"
+  docker compose exec -T app "$@"
+}
 
-# Python
-# ruff check .
-# mypy .
-# pytest -q
+run vendor/bin/pint --parallel --test                              # PHP style
+run vendor/bin/phpstan analyse --no-progress --memory-limit=1G     # Larastan
+run npm run --silent check                                         # Vite+: Oxlint + Oxfmt
+run npm run --silent types:check                                   # tsc
+run php artisan config:clear --quiet
+run php artisan test                                               # Pest, against Postgres
 
-# Go
-# go vet ./...
-# go test ./...
-
-# ------------------------------------------------------------------------
-
-echo "⚠️  scripts/check.sh is not configured yet: nothing has been verified." >&2
-exit 0  # Delete this line and the one above once you've configured the commands.
+echo "✅ All checks passed."
