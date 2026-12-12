@@ -1,7 +1,19 @@
 # Architecture
 
 ## Overview
-<!-- Which pieces exist and how they communicate. A simple diagram helps. -->
+A single Laravel application serves the web UI (Inertia + React, with assets built by Vite)
+and writes to PostgreSQL. Slow work, such as sending notifications, is pushed to a queue
+stored in PostgreSQL. A separate `worker` process takes jobs from that queue and sends email
+over SMTP; locally, Mailpit captures that email. A `scheduler` process queues time-based
+work, such as a maintenance that starts at a given time. Everything runs with Docker
+Compose. See [ADR 0001](decisions/0001-tech-stack.md).
+
+```
+browser ──► app (Laravel + Inertia/React) ──► PostgreSQL ◄── worker (queue:work) ──► SMTP
+                                               (data + jobs)                         (Mailpit locally)
+                                                    ▲
+                                       scheduler (schedule:work)
+```
 
 ## Layers and allowed dependencies
 <!-- E.g.: domain depends on nothing; application depends on domain; infra depends on both.
@@ -10,4 +22,5 @@
 
 ## Key decisions
 <!-- One-line summary with a link to the ADR in docs/decisions/ -->
-- ...
+- Laravel + Inertia/React/TypeScript, PostgreSQL, `database` queue, SMTP (Mailpit locally), worker +
+  scheduler, run with Docker Compose: [ADR 0001](decisions/0001-tech-stack.md).

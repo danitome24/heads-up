@@ -10,7 +10,9 @@ This file is an INDEX, not an encyclopedia. Target: < 100 lines.
 ## What this project is
 heads-up answers "who needs to know?": publish an incident or maintenance on a system and
 notify everyone subscribed to it and to everything that depends on it. A public demo built
-with [Leash](https://github.com/danitome24/leash). Stack: not decided yet (pending ADR).
+with [Leash](https://github.com/danitome24/leash).
+Stack: Laravel + Inertia/React/TypeScript, PostgreSQL, Docker Compose (see
+[ADR 0001](docs/decisions/0001-tech-stack.md)).
 
 ## Repo map
 - `docs/` — project documentation (source of truth)
@@ -20,7 +22,7 @@ with [Leash](https://github.com/danitome24/leash). Stack: not decided yet (pendi
 
 ## Commands
 - Full verification: `bash scripts/check.sh`
-- Install, single tests, run locally: pending until the stack is decided.
+- Install, single tests, run locally: pending until the skeleton and Docker setup exist.
 
 ## Documentation (read what's relevant BEFORE planning)
 - `docs/glossary.md` — domain terminology. Use these exact terms.
