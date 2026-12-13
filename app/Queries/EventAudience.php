@@ -39,6 +39,43 @@ class EventAudience
     }
 
     /**
+     * Why each user of the audience is in it, keyed by user id, with the same rules as get().
+     * A user reached for several reasons gets the first of: member of the system, subscriber
+     * of the system, member of a system subscribed to it, subscriber of a system subscribed to
+     * it (the subscribed systems in name order).
+     *
+     * @return array<int, AudienceReason>
+     */
+    public function reasons(System $system): array
+    {
+        $reasons = [];
+        $add = function (iterable $userIds, AudienceReason $reason) use (&$reasons): void {
+            foreach ($userIds as $userId) {
+                $reasons[(int) $userId] ??= $reason;
+            }
+        };
+
+        $add($system->members()->pluck('users.id'), AudienceReason::memberOf($system->name));
+        $add($system->userSubscribers()->pluck('users.id'), AudienceReason::subscriberOf($system->name));
+
+        $subscribers = $system->systemSubscribers()
+            ->with(['members', 'userSubscribers'])
+            ->orderBy('name')
+            ->orderBy('systems.id')
+            ->get();
+
+        foreach ($subscribers as $subscriber) {
+            $add($subscriber->members->modelKeys(), AudienceReason::memberVia($system->name, $subscriber->name));
+        }
+
+        foreach ($subscribers as $subscriber) {
+            $add($subscriber->userSubscribers->modelKeys(), AudienceReason::subscriberVia($system->name, $subscriber->name));
+        }
+
+        return $reasons;
+    }
+
+    /**
      * The ids of the systems subscribed directly to the given one.
      */
     private function directSystemSubscribers(System $system): QueryBuilder

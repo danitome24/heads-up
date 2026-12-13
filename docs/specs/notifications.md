@@ -15,7 +15,10 @@ it.
   the same queue.
 - Each email says:
   - the system of the incident or maintenance and why the user is told: member or subscriber
-    of that system, or of a system subscribed to it (naming that system);
+    of that system, or of a system subscribed to it (naming that system). A user in the
+    audience for several reasons is given the most direct one, in this order: member of the
+    system, subscriber of the system, member of a system subscribed to it, subscriber of a
+    system subscribed to it (the first of those systems by name);
   - what happened (the event) and when;
   - the title, the latest message or description, and for maintenances the scheduled start
     and estimated end;
