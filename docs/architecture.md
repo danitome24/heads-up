@@ -16,9 +16,26 @@ browser ──► app (Laravel + Inertia/React) ──► PostgreSQL ◄── w
 ```
 
 ## Layers and allowed dependencies
-<!-- E.g.: domain depends on nothing; application depends on domain; infra depends on both.
-     When a rule here is broken more than once, turn it into an architecture test or
-     linter rule (dependency-cruiser, import-linter, ArchUnit...). -->
+A conventional Laravel layout, with a few places added for domain code:
+
+| Layer | Where | What goes there |
+|---|---|---|
+| HTTP | `app/Http/Controllers`, `app/Http/Requests` | Thin controllers. Form Requests validate input and authorize through policies. Controllers return Inertia responses or redirects. |
+| Policies | `app/Policies` | Whether a user may perform an action on a model. |
+| Actions | `app/Actions/<Module>/<Verb><Noun>` | One class per write use case with more than one step. A single-statement write may stay in the controller. |
+| Queries | `app/Queries` | Reads that are reused or not trivial. Simple reads stay in the controller. |
+| Models | `app/Models` | Eloquent models and their relations. No knowledge of HTTP. |
+| Rules | `app/Rules` | Custom validation rules. |
+
+Allowed dependencies:
+- HTTP → Actions, Queries, Policies, Models, Rules.
+- Actions and Queries → Models. They never receive the request: they take models and plain
+  validated data.
+- Models depend on nothing above them.
+- The frontend (`resources/js`) talks to the backend only through Inertia props and the
+  Wayfinder-generated actions and routes.
+
+When a rule here is broken more than once, turn it into an architecture test.
 
 ## Key decisions
 <!-- One-line summary with a link to the ADR in docs/decisions/ -->
