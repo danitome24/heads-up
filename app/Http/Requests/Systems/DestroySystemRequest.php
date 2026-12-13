@@ -47,6 +47,16 @@ class DestroySystemRequest extends FormRequest
                     $validator->errors()->add('confirmation', __('Resolve the open incident ":title" before removing this system.', ['title' => $incident->title]));
                 }
             },
+            function (Validator $validator): void {
+                $maintenance = $this->system()->maintenances()->active()->orderBy('scheduled_start')->first();
+
+                if ($maintenance !== null) {
+                    $validator->errors()->add('confirmation', __(
+                        'This system has the maintenance ":title" (:status). Complete or cancel it before removing the system.',
+                        ['title' => $maintenance->title, 'status' => str_replace('_', ' ', $maintenance->status->value)],
+                    ));
+                }
+            },
         ];
     }
 

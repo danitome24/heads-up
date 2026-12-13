@@ -24,14 +24,16 @@ A conventional Laravel layout, with a few places added for domain code:
 | Policies | `app/Policies` | Whether a user may perform an action on a model. |
 | Actions | `app/Actions/<Module>/<Verb><Noun>` | One class per write use case with more than one step. A single-statement write may stay in the controller. |
 | Queries | `app/Queries` | Reads that are reused or not trivial. Simple reads stay in the controller. |
-| Events | `app/Events/<Module>/<Noun><PastTense>` | One class per [event](glossary.md) (e.g. `IncidentPublished`, `IncidentUpdateAdded`, `IncidentResolved`). It carries the changed model and `occurredAt`, and implements `ShouldDispatchAfterCommit`. Only the Action that makes the change dispatches it. Listeners (notifications) react to it; the request never waits for them. |
+| Events | `app/Events/<Module>/<Noun><PastTense>` | One class per [event](glossary.md) (e.g. `IncidentPublished`, `MaintenanceStarted`). It carries the changed model and `occurredAt` (`MaintenanceUpdated` also lists the changed attributes), and implements `ShouldDispatchAfterCommit`. Only the Action that makes the change dispatches it. Listeners (notifications) react to it; the request never waits for them. |
 | Models | `app/Models` | Eloquent models and their relations. No knowledge of HTTP. |
 | Rules | `app/Rules` | Custom validation rules. |
+| Console | `app/Console/Commands`, `routes/console.php` | Scheduled commands, run by the `scheduler` service (e.g. starting due maintenances every minute). They call Actions. |
 
 Allowed dependencies:
 - HTTP → Actions, Queries, Policies, Models, Rules.
 - Actions → Events: each change to an incident or a maintenance dispatches its event from the
   Action, inside the same transaction, so it only fires if the change is committed.
+- Console → Actions, Queries.
 - Actions and Queries → Models. They never receive the request: they take models and plain
   validated data.
 - Models depend on nothing above them.

@@ -8,6 +8,7 @@ use App\Http\Requests\Systems\DestroySystemRequest;
 use App\Http\Requests\Systems\StoreSystemRequest;
 use App\Http\Requests\Systems\UpdateSystemRequest;
 use App\Models\Incident;
+use App\Models\Maintenance;
 use App\Models\System;
 use App\Models\User;
 use App\Queries\IncidentDetails;
@@ -106,6 +107,8 @@ class SystemController extends Controller
                     'created_at' => $incident->created_at?->toIso8601String(),
                     'resolved_at' => $incident->resolved_at?->toIso8601String(),
                 ]),
+            'maintenances' => $system->maintenances()->latest('scheduled_start')->get()
+                ->map(fn (Maintenance $maintenance) => MaintenanceController::present($maintenance)),
         ]);
     }
 

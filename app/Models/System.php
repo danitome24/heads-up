@@ -100,4 +100,14 @@ class System extends Model
     {
         return $this->hasOne(Incident::class)->where('status', IncidentStatus::Open);
     }
+
+    /**
+     * The maintenances published on the system, ongoing and history.
+     *
+     * @return HasMany<Maintenance, $this>
+     */
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(Maintenance::class);
+    }
 }

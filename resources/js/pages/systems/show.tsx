@@ -8,11 +8,13 @@ import IncidentHistory from '@/components/incident-history';
 import InputError from '@/components/input-error';
 import OpenIncident from '@/components/open-incident';
 import PublishIncidentForm from '@/components/publish-incident-form';
+import SystemMaintenances from '@/components/system-maintenances';
 import SystemSubscriptions from '@/components/system-subscriptions';
 import { Button } from '@/components/ui/button';
 import { edit, index } from '@/routes/systems';
 import type {
     Incident,
+    Maintenance,
     Member,
     PastIncident,
     System,
@@ -30,6 +32,7 @@ export default function ShowSystem({
     subscribableSystems,
     openIncident,
     pastIncidents,
+    maintenances,
 }: {
     system: System;
     members: Member[];
@@ -41,6 +44,7 @@ export default function ShowSystem({
     subscribableSystems: SystemReference[];
     openIncident: Incident | null;
     pastIncidents: PastIncident[];
+    maintenances: Maintenance[];
 }) {
     const { auth, errors } = usePage().props;
     const canRemove = canManage && members.length > 1;
@@ -129,6 +133,12 @@ export default function ShowSystem({
                         incidents={pastIncidents}
                     />
                 </section>
+
+                <SystemMaintenances
+                    system={system}
+                    maintenances={maintenances}
+                    canManage={canManage}
+                />
 
                 <section className="space-y-4">
                     <Heading
