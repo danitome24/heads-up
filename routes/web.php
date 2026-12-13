@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentUpdateController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\SystemMemberController;
 use App\Http\Controllers\SystemSubscriptionController;
@@ -41,6 +42,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('systems.incidents.resolve');
         Route::post('systems/{system}/incidents/{incident}/updates', [IncidentUpdateController::class, 'store'])
             ->name('systems.incidents.updates.store');
+
+        Route::resource('systems.maintenances', MaintenanceController::class)
+            ->only(['create', 'store', 'show', 'edit', 'update']);
+        Route::post('systems/{system}/maintenances/{maintenance}/cancel', [MaintenanceController::class, 'cancel'])
+            ->name('systems.maintenances.cancel');
+        Route::post('systems/{system}/maintenances/{maintenance}/complete', [MaintenanceController::class, 'complete'])
+            ->name('systems.maintenances.complete');
     });
 });
 

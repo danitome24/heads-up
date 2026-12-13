@@ -2,6 +2,7 @@
 
 use App\Models\Incident;
 use App\Models\IncidentUpdate;
+use App\Models\Maintenance;
 use App\Models\System;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -77,4 +78,29 @@ test('removing a system also removes its resolved incidents and their updates', 
 
     expect(Incident::count())->toBe(0)
         ->and(IncidentUpdate::count())->toBe(0);
+});
+
+test('a system with a scheduled or in-progress maintenance cannot be removed', function (string $state) {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create(['name' => 'Payments API']);
+    Maintenance::factory()->for($system)->{$state}()->create(['title' => 'Database upgrade']);
+
+    $this->actingAs($member)
+        ->delete(route('systems.destroy', $system), ['confirmation' => 'Payments API'])
+        ->assertSessionHasErrors(['confirmation' => 'This system has the maintenance "Database upgrade" ('.($state === 'inProgress' ? 'in progress' : 'scheduled').'). Complete or cancel it before removing the system.']);
+
+    expect($system->fresh())->not->toBeNull();
+})->with(['scheduled' => ['scheduled'], 'in progress' => ['inProgress']]);
+
+test('removing a system also removes its completed and cancelled maintenances', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create(['name' => 'Payments API']);
+    Maintenance::factory()->for($system)->completed()->create();
+    Maintenance::factory()->for($system)->cancelled()->create();
+
+    $this->actingAs($member)
+        ->delete(route('systems.destroy', $system), ['confirmation' => 'Payments API'])
+        ->assertSessionHasNoErrors();
+
+    expect(Maintenance::query()->count())->toBe(0);
 });
