@@ -17,15 +17,22 @@ use Inertia\Response;
 class SystemController extends Controller
 {
     /**
-     * List every system.
+     * List every system, or only those the user is a member of (`?filter=mine`).
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $user = $this->user($request);
+        $mine = $request->query('filter') === 'mine';
+        $isMember = fn ($query) => $query->whereKey($user->getKey());
+
         return Inertia::render('systems/index', [
             'systems' => System::query()
+                ->when($mine, fn ($query) => $query->whereHas('members', $isMember))
                 ->withCount('members')
+                ->withExists(['members as is_member' => $isMember])
                 ->orderBy('name')
                 ->get(['id', 'name', 'description']),
+            'filter' => $mine ? 'mine' : 'all',
         ]);
     }
 

@@ -25,4 +25,12 @@ class SystemPolicy
     {
         return $system->hasMember($user);
     }
+
+    /**
+     * Whether the user can add and remove the system's members.
+     */
+    public function manageMembers(User $user, System $system): bool
+    {
+        return $system->hasMember($user);
+    }
 }

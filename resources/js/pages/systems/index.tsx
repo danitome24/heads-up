@@ -1,13 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { create, index, show } from '@/routes/systems';
 import type { SystemListItem } from '@/types';
 
+const tabs = [
+    { value: 'all', label: 'All', href: index() },
+    {
+        value: 'mine',
+        label: 'Mine',
+        href: index({ query: { filter: 'mine' } }),
+    },
+] as const;
+
 export default function SystemsIndex({
     systems,
+    filter,
 }: {
     systems: SystemListItem[];
+    filter: 'all' | 'mine';
 }) {
     return (
         <>
@@ -23,9 +36,28 @@ export default function SystemsIndex({
                     </Button>
                 </div>
 
+                <nav className="flex gap-1 border-b">
+                    {tabs.map((tab) => (
+                        <Link
+                            key={tab.value}
+                            href={tab.href}
+                            className={cn(
+                                '-mb-px border-b-2 px-3 py-2 text-sm',
+                                filter === tab.value
+                                    ? 'border-foreground font-medium'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            {tab.label}
+                        </Link>
+                    ))}
+                </nav>
+
                 {systems.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No systems yet.
+                        {filter === 'mine'
+                            ? 'You are not a member of any system yet.'
+                            : 'No systems yet.'}
                     </p>
                 ) : (
                     <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
@@ -45,7 +77,12 @@ export default function SystemsIndex({
                                             </p>
                                         )}
                                     </div>
-                                    <span className="shrink-0 text-sm text-muted-foreground">
+                                    <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
+                                        {system.is_member && (
+                                            <Badge variant="secondary">
+                                                Member
+                                            </Badge>
+                                        )}
                                         {system.members_count}{' '}
                                         {system.members_count === 1
                                             ? 'member'
