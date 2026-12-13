@@ -44,6 +44,44 @@ class System extends Model
     }
 
     /**
+     * The users subscribed to the system.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function userSubscribers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'subscriptions', 'system_id', 'subscriber_user_id')->withTimestamps();
+    }
+
+    /**
+     * The systems subscribed to the system (its system subscribers).
+     *
+     * @return BelongsToMany<System, $this>
+     */
+    public function systemSubscribers(): BelongsToMany
+    {
+        return $this->belongsToMany(System::class, 'subscriptions', 'system_id', 'subscriber_system_id')->withTimestamps();
+    }
+
+    /**
+     * The systems this system is subscribed to.
+     *
+     * @return BelongsToMany<System, $this>
+     */
+    public function subscribedTo(): BelongsToMany
+    {
+        return $this->belongsToMany(System::class, 'subscriptions', 'subscriber_system_id', 'system_id')->withTimestamps();
+    }
+
+    /**
+     * Whether the given user is subscribed to the system.
+     */
+    public function hasUserSubscriber(User $user): bool
+    {
+        return $this->userSubscribers()->whereKey($user->getKey())->exists();
+    }
+
+    /**
      * Every incident published on the system, open or resolved.
      *
      * @return HasMany<Incident, $this>

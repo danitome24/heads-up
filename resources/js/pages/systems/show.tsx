@@ -1,5 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import SystemMemberController from '@/actions/App/Http/Controllers/SystemMemberController';
+import UserSubscriptionController from '@/actions/App/Http/Controllers/UserSubscriptionController';
 import AddMemberForm from '@/components/add-member-form';
 import DeleteSystem from '@/components/delete-system';
 import Heading from '@/components/heading';
@@ -7,20 +8,37 @@ import IncidentHistory from '@/components/incident-history';
 import InputError from '@/components/input-error';
 import OpenIncident from '@/components/open-incident';
 import PublishIncidentForm from '@/components/publish-incident-form';
+import SystemSubscriptions from '@/components/system-subscriptions';
 import { Button } from '@/components/ui/button';
 import { edit, index } from '@/routes/systems';
-import type { Incident, Member, PastIncident, System } from '@/types';
+import type {
+    Incident,
+    Member,
+    PastIncident,
+    System,
+    SystemReference,
+} from '@/types';
 
 export default function ShowSystem({
     system,
     members,
     canManage,
+    canManageSubscriptions,
+    isSubscribed,
+    subscribedTo,
+    subscribers,
+    subscribableSystems,
     openIncident,
     pastIncidents,
 }: {
     system: System;
     members: Member[];
     canManage: boolean;
+    canManageSubscriptions: boolean;
+    isSubscribed: boolean;
+    subscribedTo: SystemReference[];
+    subscribers: SystemReference[];
+    subscribableSystems: SystemReference[];
     openIncident: Incident | null;
     pastIncidents: PastIncident[];
 }) {
@@ -36,12 +54,45 @@ export default function ShowSystem({
                         title={system.name}
                         description={system.description ?? undefined}
                     />
-                    {canManage && (
-                        <Button variant="outline" asChild>
-                            <Link href={edit(system)}>Edit</Link>
-                        </Button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                        {canManage ? (
+                            <>
+                                <span className="text-sm text-muted-foreground">
+                                    Notified as a member
+                                </span>
+                                <Button variant="outline" asChild>
+                                    <Link href={edit(system)}>Edit</Link>
+                                </Button>
+                            </>
+                        ) : (
+                            <Form
+                                {...(isSubscribed
+                                    ? UserSubscriptionController.destroy.form(
+                                          system,
+                                      )
+                                    : UserSubscriptionController.store.form(
+                                          system,
+                                      ))}
+                                options={{ preserveScroll: true }}
+                            >
+                                {({ processing }) => (
+                                    <Button
+                                        variant={
+                                            isSubscribed ? 'outline' : 'default'
+                                        }
+                                        disabled={processing}
+                                        data-test="subscription-button"
+                                    >
+                                        {isSubscribed
+                                            ? 'Unsubscribe'
+                                            : 'Subscribe'}
+                                    </Button>
+                                )}
+                            </Form>
+                        )}
+                    </div>
                 </div>
+                <InputError message={errors.subscription} />
 
                 <section className="space-y-4">
                     <Heading
@@ -155,7 +206,18 @@ export default function ShowSystem({
                     {canManage && <AddMemberForm system={system} />}
                 </section>
 
-                {canManage && <DeleteSystem system={system} />}
+                <SystemSubscriptions
+                    system={system}
+                    subscribedTo={subscribedTo}
+                    subscribers={subscribers}
+                    subscribableSystems={subscribableSystems}
+                    canManage={canManageSubscriptions}
+                    error={errors.system}
+                />
+
+                {canManage && (
+                    <DeleteSystem system={system} subscribers={subscribers} />
+                )}
             </div>
         </>
     );

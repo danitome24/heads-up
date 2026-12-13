@@ -39,3 +39,16 @@ test('after leaving, the user can no longer manage members', function () {
         ->post(route('systems.members.store', $system), ['email' => $member->email])
         ->assertForbidden();
 });
+
+test('a member who leaves is not subscribed automatically', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->withMember(User::factory()->create())->create();
+
+    $this->actingAs($member)
+        ->delete(route('systems.members.destroy', [$system, $member]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('systems.index'));
+
+    expect($system->hasMember($member))->toBeFalse()
+        ->and($system->hasUserSubscriber($member))->toBeFalse();
+});

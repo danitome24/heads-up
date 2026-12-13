@@ -33,4 +33,12 @@ class SystemPolicy
     {
         return $system->hasMember($user);
     }
+
+    /**
+     * Whether the user can manage the systems this system is subscribed to.
+     */
+    public function manageSubscriptions(User $user, System $system): bool
+    {
+        return $system->hasMember($user);
+    }
 }
