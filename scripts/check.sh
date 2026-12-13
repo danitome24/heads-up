@@ -16,6 +16,7 @@ run vendor/bin/pint --parallel --test                              # PHP style
 run vendor/bin/phpstan analyse --no-progress --memory-limit=1G     # Larastan
 run npm run --silent check                                         # Vite+: Oxlint + Oxfmt
 run npm run --silent types:check                                   # tsc
+run npm run --silent build                                         # Vite build (Pest renders pages via the manifest)
 run php artisan config:clear --quiet
 run php artisan test                                               # Pest, against Postgres
 
