@@ -8,10 +8,14 @@ notified, as if they were subscribed.
 
 ## Behavior
 - The user who creates a system becomes its first member.
-- A member can add any registered user as a member of the system, and remove a member.
+- A member can add any registered user as a member of the system, by that user's email, and
+  remove a member.
+- While a member types (at least 2 characters), the app suggests up to 5 registered users whose
+  email or name matches and who are not members yet.
 - A member can leave the system.
 - A system's page lists its members.
-- A user can see the systems they are a member of.
+- A user can see the systems they are a member of: the systems list has a "Mine" filter and
+  marks the systems they belong to.
 
 ## Business rules
 - Only members of a system can:

@@ -6,6 +6,7 @@ export type System = {
 
 export type SystemListItem = System & {
     members_count: number;
+    is_member: boolean;
 };
 
 export type Member = {
