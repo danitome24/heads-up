@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Systems\CreateSystem;
+use App\Enums\IncidentStatus;
 use App\Http\Requests\Systems\DestroySystemRequest;
 use App\Http\Requests\Systems\StoreSystemRequest;
 use App\Http\Requests\Systems\UpdateSystemRequest;
+use App\Models\Incident;
 use App\Models\System;
 use App\Models\User;
+use App\Queries\IncidentDetails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -62,15 +65,16 @@ class SystemController extends Controller
     }
 
     /**
-     * Show a system, its members and its subscriptions.
+     * Show a system, its members, its subscriptions, its open incident and its incident history.
      */
-    public function show(Request $request, System $system): Response
+    public function show(Request $request, System $system, IncidentDetails $incidentDetails): Response
     {
         $user = $this->user($request);
         $canManage = Gate::forUser($user)->allows('update', $system);
         $canManageSubscriptions = Gate::forUser($user)->allows('manageSubscriptions', $system);
         $subscribedTo = $system->subscribedTo()->orderBy('name')->get(['systems.id', 'systems.name'])
             ->map(fn (System $other) => $other->only(['id', 'name']));
+        $openIncident = $system->openIncident()->first();
 
         return Inertia::render('systems/show', [
             'system' => $system->only(['id', 'name', 'description']),
@@ -90,6 +94,18 @@ class SystemController extends Controller
                     ->get(['id', 'name'])
                     ->map(fn (System $other) => $other->only(['id', 'name']))
                 : [],
+            'openIncident' => $openIncident === null ? null : $incidentDetails->get($openIncident),
+            'pastIncidents' => $system->incidents()
+                ->where('status', IncidentStatus::Resolved)
+                ->latest('resolved_at')
+                ->latest('id')
+                ->get(['id', 'title', 'created_at', 'resolved_at'])
+                ->map(fn (Incident $incident) => [
+                    'id' => $incident->id,
+                    'title' => $incident->title,
+                    'created_at' => $incident->created_at?->toIso8601String(),
+                    'resolved_at' => $incident->resolved_at?->toIso8601String(),
+                ]),
         ]);
     }
 

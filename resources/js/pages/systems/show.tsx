@@ -4,11 +4,20 @@ import UserSubscriptionController from '@/actions/App/Http/Controllers/UserSubsc
 import AddMemberForm from '@/components/add-member-form';
 import DeleteSystem from '@/components/delete-system';
 import Heading from '@/components/heading';
+import IncidentHistory from '@/components/incident-history';
 import InputError from '@/components/input-error';
+import OpenIncident from '@/components/open-incident';
+import PublishIncidentForm from '@/components/publish-incident-form';
 import SystemSubscriptions from '@/components/system-subscriptions';
 import { Button } from '@/components/ui/button';
 import { edit, index } from '@/routes/systems';
-import type { Member, System, SystemReference } from '@/types';
+import type {
+    Incident,
+    Member,
+    PastIncident,
+    System,
+    SystemReference,
+} from '@/types';
 
 export default function ShowSystem({
     system,
@@ -19,6 +28,8 @@ export default function ShowSystem({
     subscribedTo,
     subscribers,
     subscribableSystems,
+    openIncident,
+    pastIncidents,
 }: {
     system: System;
     members: Member[];
@@ -28,6 +39,8 @@ export default function ShowSystem({
     subscribedTo: SystemReference[];
     subscribers: SystemReference[];
     subscribableSystems: SystemReference[];
+    openIncident: Incident | null;
+    pastIncidents: PastIncident[];
 }) {
     const { auth, errors } = usePage().props;
     const canRemove = canManage && members.length > 1;
@@ -84,6 +97,42 @@ export default function ShowSystem({
                 <section className="space-y-4">
                     <Heading
                         variant="small"
+                        title="Open incident"
+                        description="An unplanned problem on this system"
+                    />
+                    {openIncident ? (
+                        <OpenIncident
+                            system={system}
+                            incident={openIncident}
+                            canManage={canManage}
+                        />
+                    ) : (
+                        <>
+                            <p className="text-sm text-muted-foreground">
+                                No open incident.
+                            </p>
+                            {canManage && (
+                                <PublishIncidentForm system={system} />
+                            )}
+                        </>
+                    )}
+                </section>
+
+                <section className="space-y-4">
+                    <Heading
+                        variant="small"
+                        title="Incident history"
+                        description="Resolved incidents, newest first"
+                    />
+                    <IncidentHistory
+                        system={system}
+                        incidents={pastIncidents}
+                    />
+                </section>
+
+                <section className="space-y-4">
+                    <Heading
+                        variant="small"
                         title="Members"
                         description="The team that can act on this system"
                     />
@@ -113,7 +162,10 @@ export default function ShowSystem({
                                     {canRemove && (
                                         <Form
                                             {...SystemMemberController.destroy.form(
-                                                { system, member },
+                                                {
+                                                    system,
+                                                    member,
+                                                },
                                             )}
                                             options={{ preserveScroll: true }}
                                             onBefore={() =>

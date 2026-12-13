@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Incident;
+use App\Models\IncidentUpdate;
 use App\Models\System;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -48,4 +50,31 @@ test('a non-member cannot remove a system', function () {
         ->assertForbidden();
 
     expect($system->fresh())->not->toBeNull();
+});
+
+test('a system with an open incident cannot be removed', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create(['name' => 'Payments API']);
+    Incident::factory()->for($system)->create(['title' => 'Database is down']);
+
+    $this->actingAs($member)
+        ->delete(route('systems.destroy', $system), ['confirmation' => 'Payments API'])
+        ->assertSessionHasErrors(['confirmation' => 'Resolve the open incident "Database is down" before removing this system.']);
+
+    expect($system->fresh())->not->toBeNull()
+        ->and($system->incidents()->count())->toBe(1);
+});
+
+test('removing a system also removes its resolved incidents and their updates', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create(['name' => 'Payments API']);
+    $incident = Incident::factory()->for($system)->resolved()->create();
+    IncidentUpdate::factory()->for($incident)->create();
+
+    $this->actingAs($member)
+        ->delete(route('systems.destroy', $system), ['confirmation' => 'Payments API'])
+        ->assertSessionHasNoErrors();
+
+    expect(Incident::count())->toBe(0)
+        ->and(IncidentUpdate::count())->toBe(0);
 });
