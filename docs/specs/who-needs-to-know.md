@@ -58,4 +58,6 @@ reaches the API incident twice (subscribed to API and to Checkout) but gets one 
 ## Out of scope
 - Notifying along chains of systems.
 - Showing the audience before publishing (preview).
+- Showing the audience anywhere in the UI: it is only used to [notify](notifications.md) each
+  event.
 - Filtering the audience by event type or by the user's preferences.
