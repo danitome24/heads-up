@@ -7,7 +7,10 @@ export type System = {
 export type SystemListItem = System & {
     members_count: number;
     is_member: boolean;
+    is_subscribed: boolean;
 };
+
+export type SystemReference = Pick<System, 'id' | 'name'>;
 
 export type Member = {
     id: number;

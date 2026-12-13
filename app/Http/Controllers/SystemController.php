@@ -17,22 +17,24 @@ use Inertia\Response;
 class SystemController extends Controller
 {
     /**
-     * List every system, or only those the user is a member of (`?filter=mine`).
+     * List every system, or only those the user is a member of (`?filter=mine`) or subscribed to (`?filter=subscribed`).
      */
     public function index(Request $request): Response
     {
         $user = $this->user($request);
-        $mine = $request->query('filter') === 'mine';
-        $isMember = fn ($query) => $query->whereKey($user->getKey());
+        $filter = in_array($request->query('filter'), ['mine', 'subscribed'], true) ? $request->query('filter') : 'all';
+        $isUser = fn ($query) => $query->whereKey($user->getKey());
 
         return Inertia::render('systems/index', [
             'systems' => System::query()
-                ->when($mine, fn ($query) => $query->whereHas('members', $isMember))
+                ->when($filter === 'mine', fn ($query) => $query->whereHas('members', $isUser))
+                ->when($filter === 'subscribed', fn ($query) => $query->whereHas('userSubscribers', $isUser))
                 ->withCount('members')
-                ->withExists(['members as is_member' => $isMember])
+                ->withExists(['members as is_member' => $isUser])
+                ->withExists(['userSubscribers as is_subscribed' => $isUser])
                 ->orderBy('name')
                 ->get(['id', 'name', 'description']),
-            'filter' => $mine ? 'mine' : 'all',
+            'filter' => $filter,
         ]);
     }
 
@@ -60,15 +62,34 @@ class SystemController extends Controller
     }
 
     /**
-     * Show a system and its members.
+     * Show a system, its members and its subscriptions.
      */
     public function show(Request $request, System $system): Response
     {
+        $user = $this->user($request);
+        $canManage = Gate::forUser($user)->allows('update', $system);
+        $canManageSubscriptions = Gate::forUser($user)->allows('manageSubscriptions', $system);
+        $subscribedTo = $system->subscribedTo()->orderBy('name')->get(['systems.id', 'systems.name'])
+            ->map(fn (System $other) => $other->only(['id', 'name']));
+
         return Inertia::render('systems/show', [
             'system' => $system->only(['id', 'name', 'description']),
             'members' => $system->members()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
                 ->map(fn (User $member) => $member->only(['id', 'name', 'email'])),
-            'canManage' => Gate::forUser($this->user($request))->allows('update', $system),
+            'canManage' => $canManage,
+            'canManageSubscriptions' => $canManageSubscriptions,
+            'isSubscribed' => $system->hasUserSubscriber($user),
+            'subscribedTo' => $subscribedTo,
+            'subscribers' => $system->systemSubscribers()->orderBy('name')->get(['systems.id', 'systems.name'])
+                ->map(fn (System $other) => $other->only(['id', 'name'])),
+            'subscribableSystems' => $canManageSubscriptions
+                ? System::query()
+                    ->whereKeyNot($system->getKey())
+                    ->whereNotIn('id', $subscribedTo->pluck('id'))
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->map(fn (System $other) => $other->only(['id', 'name']))
+                : [],
         ]);
     }
 
@@ -97,7 +118,7 @@ class SystemController extends Controller
     }
 
     /**
-     * Remove a system. Its memberships go with it; nobody is notified.
+     * Remove a system. Its memberships and its subscriptions, both ways, go with it (database cascade); nobody is notified.
      */
     public function destroy(DestroySystemRequest $request, System $system): RedirectResponse
     {

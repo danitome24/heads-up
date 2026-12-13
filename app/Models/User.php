@@ -46,6 +46,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * The systems the user is subscribed to.
+     *
+     * @return BelongsToMany<System, $this>
+     */
+    public function subscriptions(): BelongsToMany
+    {
+        return $this->belongsToMany(System::class, 'subscriptions', 'subscriber_user_id', 'system_id')->withTimestamps();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

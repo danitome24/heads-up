@@ -67,3 +67,17 @@ test('the email is matched regardless of case', function () {
 
     expect($system->hasMember($newcomer))->toBeTrue();
 });
+
+test('adding a user subscriber as a member removes their subscription', function () {
+    $member = User::factory()->create();
+    $subscriber = User::factory()->create(['email' => 'ada@example.com']);
+    $system = System::factory()->withMember($member)->create();
+    $system->userSubscribers()->attach($subscriber);
+
+    $this->actingAs($member)
+        ->post(route('systems.members.store', $system), ['email' => 'ada@example.com'])
+        ->assertSessionHasNoErrors();
+
+    expect($system->hasMember($subscriber))->toBeTrue()
+        ->and($system->hasUserSubscriber($subscriber))->toBeFalse();
+});

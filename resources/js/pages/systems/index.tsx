@@ -13,6 +13,11 @@ const tabs = [
         label: 'Mine',
         href: index({ query: { filter: 'mine' } }),
     },
+    {
+        value: 'subscribed',
+        label: 'Subscribed',
+        href: index({ query: { filter: 'subscribed' } }),
+    },
 ] as const;
 
 export default function SystemsIndex({
@@ -20,7 +25,7 @@ export default function SystemsIndex({
     filter,
 }: {
     systems: SystemListItem[];
-    filter: 'all' | 'mine';
+    filter: 'all' | 'mine' | 'subscribed';
 }) {
     return (
         <>
@@ -57,7 +62,9 @@ export default function SystemsIndex({
                     <p className="text-sm text-muted-foreground">
                         {filter === 'mine'
                             ? 'You are not a member of any system yet.'
-                            : 'No systems yet.'}
+                            : filter === 'subscribed'
+                              ? 'You are not subscribed to any system yet.'
+                              : 'No systems yet.'}
                     </p>
                 ) : (
                     <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
@@ -81,6 +88,11 @@ export default function SystemsIndex({
                                         {system.is_member && (
                                             <Badge variant="secondary">
                                                 Member
+                                            </Badge>
+                                        )}
+                                        {system.is_subscribed && (
+                                            <Badge variant="outline">
+                                                Subscribed
                                             </Badge>
                                         )}
                                         {system.members_count}{' '}
