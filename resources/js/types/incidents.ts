@@ -31,3 +31,10 @@ export type PastIncident = {
     created_at: string;
     resolved_at: string;
 };
+
+export type OpenIncidentSummary = {
+    id: number;
+    title: string;
+    created_at: string;
+    system: { id: number; name: string };
+};

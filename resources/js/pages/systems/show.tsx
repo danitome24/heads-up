@@ -9,6 +9,7 @@ import InputError from '@/components/input-error';
 import OpenIncident from '@/components/open-incident';
 import PublishIncidentForm from '@/components/publish-incident-form';
 import SystemMaintenances from '@/components/system-maintenances';
+import SystemStatusBadge from '@/components/system-status-badge';
 import SystemSubscriptions from '@/components/system-subscriptions';
 import { Button } from '@/components/ui/button';
 import { edit, index } from '@/routes/systems';
@@ -17,8 +18,8 @@ import type {
     Maintenance,
     Member,
     PastIncident,
-    System,
     SystemReference,
+    SystemWithStatus,
 } from '@/types';
 
 export default function ShowSystem({
@@ -34,7 +35,7 @@ export default function ShowSystem({
     pastIncidents,
     maintenances,
 }: {
-    system: System;
+    system: SystemWithStatus;
     members: Member[];
     canManage: boolean;
     canManageSubscriptions: boolean;
@@ -54,10 +55,16 @@ export default function ShowSystem({
             <Head title={system.name} />
             <div className="flex max-w-3xl flex-col gap-8 p-4">
                 <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        title={system.name}
-                        description={system.description ?? undefined}
-                    />
+                    <div>
+                        <Heading
+                            title={system.name}
+                            description={system.description ?? undefined}
+                        />
+                        <SystemStatusBadge
+                            status={system.status}
+                            className="-mt-6"
+                        />
+                    </div>
                     <div className="flex shrink-0 items-center gap-2">
                         {canManage ? (
                             <>

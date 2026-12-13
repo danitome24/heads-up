@@ -10,8 +10,10 @@ system is for its [members](members.md).
 
 ## Behavior
 - A logged-in user can subscribe themselves to any system and unsubscribe from it.
-- A logged-in user can see the systems they are subscribed to: the systems list has a
-  "Subscribed" filter and marks the systems they are subscribed to.
+- A logged-in user can see the systems they are subscribed to on their dashboard
+  ("Subscribed systems"), with each one's status. The systems list marks them "Subscribed".
+- The dashboard also lists the open incidents and the upcoming (`scheduled` or `in_progress`)
+  maintenances on the systems the user is a member of or subscribed to.
 - A member of a system can subscribe that system to another system, and remove that
   subscription.
 - A system's page shows the systems it is subscribed to and the systems subscribed to it.

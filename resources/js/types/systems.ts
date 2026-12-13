@@ -4,7 +4,13 @@ export type System = {
     description: string | null;
 };
 
-export type SystemListItem = System & {
+export type SystemStatus = 'operational' | 'under_maintenance' | 'incident';
+
+export type SystemWithStatus = System & {
+    status: SystemStatus;
+};
+
+export type SystemListItem = SystemWithStatus & {
     members_count: number;
     is_member: boolean;
     is_subscribed: boolean;

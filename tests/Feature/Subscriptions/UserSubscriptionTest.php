@@ -99,7 +99,7 @@ test('the system page shows whether the user is subscribed', function () {
         ->assertInertia(fn (Assert $page) => $page->where('isSubscribed', true));
 });
 
-test('a user can list the systems they are subscribed to', function () {
+test('the systems list marks the systems the user is subscribed to', function () {
     $user = User::factory()->create();
     $subscribed = System::factory()->withMember(User::factory()->create())->create(['name' => 'API']);
     System::factory()->withMember(User::factory()->create())->create(['name' => 'Checkout']);
@@ -109,15 +109,9 @@ test('a user can list the systems they are subscribed to', function () {
         ->get(route('systems.index', ['filter' => 'subscribed']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('filter', 'subscribed')
-            ->has('systems', 1)
-            ->where('systems.0.name', 'API')
-            ->where('systems.0.is_subscribed', true));
-
-    $this->actingAs($user)
-        ->get(route('systems.index'))
-        ->assertInertia(fn (Assert $page) => $page
+            ->missing('filter')
             ->has('systems', 2)
+            ->where('systems.0.name', 'API')
             ->where('systems.0.is_subscribed', true)
             ->where('systems.1.is_subscribed', false));
 });

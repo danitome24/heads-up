@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Server } from 'lucide-react';
+import {
+    Activity,
+    BookOpen,
+    FolderGit2,
+    LayoutGrid,
+    Server,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,7 +19,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { dashboard, home } from '@/routes';
 import { index as systemsIndex } from '@/routes/systems';
 import type { NavItem } from '@/types';
 
@@ -27,6 +33,11 @@ const mainNavItems: NavItem[] = [
         title: 'Systems',
         href: systemsIndex(),
         icon: Server,
+    },
+    {
+        title: 'Status page',
+        href: home(),
+        icon: Activity,
     },
 ];
 
