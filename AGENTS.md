@@ -69,3 +69,5 @@ A task is NOT done until:
      if something here can be automated, move it to a hook/linter and delete it. -->
 - The Packagist `laravel/react-starter-kit` package is stale; scaffold with `laravel new --react`
   (the installer pulls the current kit).
+- Postgres timestamps here have second precision: tests that compare stored dates with `now()`
+  use `freezeSecond()`, not `freezeTime()` (which keeps microseconds).
