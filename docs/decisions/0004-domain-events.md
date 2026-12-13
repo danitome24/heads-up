@@ -31,8 +31,9 @@ change that was rolled back.
 
 ## Alternatives considered
 - **An `events` table (outbox) written in the same transaction:** gives durable delivery and a
-  history, but nothing reads it yet. If #16 needs exactly-once delivery across worker crashes,
-  it can add one behind these same event classes.
+  history, but nothing reads it yet. The `database` queue (`jobs` table) is enough for this
+  demo: the only gap is a crash between the commit and queueing the listener. If that ever
+  matters, an outbox can be added behind these same event classes.
 - **Eloquent model events or observers (`updated`, `created`):** ruled out because they fire
   on every save, including the ones that are not spec events (an incident update's parent
   touched, a no-op save), and they cannot tell "started by the scheduler" from "edited".
