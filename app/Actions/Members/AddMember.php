@@ -4,6 +4,7 @@ namespace App\Actions\Members;
 
 use App\Models\System;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class AddMember
 {
@@ -12,6 +13,12 @@ class AddMember
      */
     public function handle(System $system, User $user): void
     {
-        $system->members()->syncWithoutDetaching([$user->getKey()]);
+        // insertOrIgnore, not a read-then-insert: two concurrent adds must not hit the unique index.
+        DB::table('system_members')->insertOrIgnore([
+            'system_id' => $system->getKey(),
+            'user_id' => $user->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }

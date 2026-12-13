@@ -12,6 +12,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('systems', SystemController::class);
 
     Route::get('systems/{system}/members/candidates', [SystemMemberController::class, 'candidates'])
+        ->middleware('throttle:30,1')
         ->name('systems.members.candidates');
     Route::post('systems/{system}/members', [SystemMemberController::class, 'store'])
         ->name('systems.members.store');

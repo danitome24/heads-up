@@ -55,3 +55,15 @@ test('adding an existing member changes nothing', function () {
 
     expect(DB::table('system_members')->where('system_id', $system->id)->count())->toBe(1);
 });
+
+test('the email is matched regardless of case', function () {
+    $member = User::factory()->create();
+    $newcomer = User::factory()->create(['email' => 'ada@example.com']);
+    $system = System::factory()->withMember($member)->create();
+
+    $this->actingAs($member)
+        ->post(route('systems.members.store', $system), ['email' => ' Ada@Example.COM '])
+        ->assertSessionHasNoErrors();
+
+    expect($system->hasMember($newcomer))->toBeTrue();
+});

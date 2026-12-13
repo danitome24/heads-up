@@ -38,7 +38,7 @@ class ProfileDeleteRequest extends FormRequest
                 /** @var User $user */
                 $user = $this->user();
 
-                $systems = (new SystemsWithSoleMember)->get($user);
+                $systems = app(SystemsWithSoleMember::class)->get($user);
 
                 if ($systems->isNotEmpty()) {
                     $validator->errors()->add('account', __(

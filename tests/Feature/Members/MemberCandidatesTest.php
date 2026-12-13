@@ -3,7 +3,7 @@
 use App\Models\System;
 use App\Models\User;
 
-test('a member gets registered users matching the email or name, excluding members', function () {
+test('a member gets registered users whose email starts with the term, excluding members', function () {
     $member = User::factory()->create(['email' => 'ada.member@example.com']);
     $system = System::factory()->withMember($member)->create();
     User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
@@ -15,8 +15,33 @@ test('a member gets registered users matching the email or name, excluding membe
         ->assertOk()
         ->assertExactJson([
             ['id' => User::where('email', 'ada@example.com')->value('id'), 'name' => 'Ada Lovelace', 'email' => 'ada@example.com'],
-            ['id' => User::where('email', 'other@example.com')->value('id'), 'name' => 'Adam', 'email' => 'other@example.com'],
         ]);
+});
+
+test('names and the middle of an email do not match', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create();
+    User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'lovelace@example.com']);
+
+    foreach (['Ada', 'example'] as $term) {
+        $this->actingAs($member)
+            ->getJson(route('systems.members.candidates', [$system, 'q' => $term]))
+            ->assertOk()
+            ->assertExactJson([]);
+    }
+});
+
+test('searching candidates is rate limited', function () {
+    $member = User::factory()->create();
+    $system = System::factory()->withMember($member)->create();
+
+    for ($i = 0; $i < 30; $i++) {
+        $this->actingAs($member)->getJson(route('systems.members.candidates', [$system, 'q' => 'ab']))->assertOk();
+    }
+
+    $this->actingAs($member)
+        ->getJson(route('systems.members.candidates', [$system, 'q' => 'ab']))
+        ->assertTooManyRequests();
 });
 
 test('a short term returns no candidates', function () {

@@ -10,19 +10,18 @@ use Illuminate\Support\Str;
 class MemberCandidates
 {
     /**
-     * Registered users who are not members of the system and whose email or name contains the term.
+     * Registered users who are not members of the system and whose email starts with the term.
+     * Prefix-only on email, so a member must already know how an address begins.
      *
      * @return Collection<int, User>
      */
     public function get(System $system, string $term, int $limit = 5): Collection
     {
-        $like = '%'.Str::of($term)->replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_']).'%';
+        $like = Str::of($term)->lower()->replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_']).'%';
 
         return User::query()
             ->whereDoesntHave('systems', fn ($query) => $query->whereKey($system->getKey()))
-            ->where(fn ($query) => $query
-                ->where('email', 'ilike', $like)
-                ->orWhere('name', 'ilike', $like))
+            ->where('email', 'ilike', $like)
             ->orderBy('email')
             ->limit($limit)
             ->get(['id', 'name', 'email']);

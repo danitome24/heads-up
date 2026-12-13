@@ -18,7 +18,7 @@ use Inertia\Inertia;
 class SystemMemberController extends Controller
 {
     /**
-     * Suggest registered users to add while a member types: at least 2 characters, at most 5 results.
+     * Suggest registered users to add while a member types the start of an email: at least 2 characters, at most 5 results.
      */
     public function candidates(Request $request, System $system, MemberCandidates $candidates): JsonResponse
     {
@@ -40,7 +40,7 @@ class SystemMemberController extends Controller
      */
     public function store(StoreSystemMemberRequest $request, System $system, AddMember $addMember): RedirectResponse
     {
-        $user = User::query()->where('email', $request->string('email')->toString())->firstOrFail();
+        $user = User::query()->whereRaw('lower(email) = ?', [$request->string('email')->toString()])->firstOrFail();
 
         $addMember->handle($system, $user);
 
