@@ -3,10 +3,12 @@
 namespace App\Http\Requests\Systems;
 
 use App\Models\System;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
+use Illuminate\Validation\Validator;
 
 class DestroySystemRequest extends FormRequest
 {
@@ -27,6 +29,24 @@ class DestroySystemRequest extends FormRequest
     {
         return [
             'confirmation' => ['required', 'string', Rule::in([$this->system()->name])],
+        ];
+    }
+
+    /**
+     * A system with an ongoing event cannot be removed, so the event is never lost.
+     *
+     * @return array<int, Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $incident = $this->system()->openIncident()->first();
+
+                if ($incident !== null) {
+                    $validator->errors()->add('confirmation', __('Resolve the open incident ":title" before removing this system.', ['title' => $incident->title]));
+                }
+            },
         ];
     }
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\IncidentUpdateController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\SystemMemberController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +20,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('systems.members.store');
     Route::delete('systems/{system}/members/{member}', [SystemMemberController::class, 'destroy'])
         ->name('systems.members.destroy');
+
+    Route::scopeBindings()->group(function () {
+        Route::post('systems/{system}/incidents', [IncidentController::class, 'store'])
+            ->name('systems.incidents.store');
+        Route::get('systems/{system}/incidents/{incident}', [IncidentController::class, 'show'])
+            ->name('systems.incidents.show');
+        Route::post('systems/{system}/incidents/{incident}/resolve', [IncidentController::class, 'resolve'])
+            ->name('systems.incidents.resolve');
+        Route::post('systems/{system}/incidents/{incident}/updates', [IncidentUpdateController::class, 'store'])
+            ->name('systems.incidents.updates.store');
+    });
 });
 
 require __DIR__.'/settings.php';

@@ -3,19 +3,26 @@ import SystemMemberController from '@/actions/App/Http/Controllers/SystemMemberC
 import AddMemberForm from '@/components/add-member-form';
 import DeleteSystem from '@/components/delete-system';
 import Heading from '@/components/heading';
+import IncidentHistory from '@/components/incident-history';
 import InputError from '@/components/input-error';
+import OpenIncident from '@/components/open-incident';
+import PublishIncidentForm from '@/components/publish-incident-form';
 import { Button } from '@/components/ui/button';
 import { edit, index } from '@/routes/systems';
-import type { Member, System } from '@/types';
+import type { Incident, Member, PastIncident, System } from '@/types';
 
 export default function ShowSystem({
     system,
     members,
     canManage,
+    openIncident,
+    pastIncidents,
 }: {
     system: System;
     members: Member[];
     canManage: boolean;
+    openIncident: Incident | null;
+    pastIncidents: PastIncident[];
 }) {
     const { auth, errors } = usePage().props;
     const canRemove = canManage && members.length > 1;
@@ -35,6 +42,42 @@ export default function ShowSystem({
                         </Button>
                     )}
                 </div>
+
+                <section className="space-y-4">
+                    <Heading
+                        variant="small"
+                        title="Open incident"
+                        description="An unplanned problem on this system"
+                    />
+                    {openIncident ? (
+                        <OpenIncident
+                            system={system}
+                            incident={openIncident}
+                            canManage={canManage}
+                        />
+                    ) : (
+                        <>
+                            <p className="text-sm text-muted-foreground">
+                                No open incident.
+                            </p>
+                            {canManage && (
+                                <PublishIncidentForm system={system} />
+                            )}
+                        </>
+                    )}
+                </section>
+
+                <section className="space-y-4">
+                    <Heading
+                        variant="small"
+                        title="Incident history"
+                        description="Resolved incidents, newest first"
+                    />
+                    <IncidentHistory
+                        system={system}
+                        incidents={pastIncidents}
+                    />
+                </section>
 
                 <section className="space-y-4">
                     <Heading
@@ -68,7 +111,10 @@ export default function ShowSystem({
                                     {canRemove && (
                                         <Form
                                             {...SystemMemberController.destroy.form(
-                                                { system, member },
+                                                {
+                                                    system,
+                                                    member,
+                                                },
                                             )}
                                             options={{ preserveScroll: true }}
                                             onBefore={() =>
