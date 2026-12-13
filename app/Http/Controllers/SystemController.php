@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Systems\CreateSystem;
+use App\Http\Requests\Systems\DestroySystemRequest;
+use App\Http\Requests\Systems\StoreSystemRequest;
+use App\Http\Requests\Systems\UpdateSystemRequest;
+use App\Models\System;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SystemController extends Controller
+{
+    /**
+     * List every system.
+     */
+    public function index(): Response
+    {
+        return Inertia::render('systems/index', [
+            'systems' => System::query()
+                ->withCount('members')
+                ->orderBy('name')
+                ->get(['id', 'name', 'description']),
+        ]);
+    }
+
+    /**
+     * Show the form to create a system.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('systems/create');
+    }
+
+    /**
+     * Create a system; its creator becomes its first member.
+     */
+    public function store(StoreSystemRequest $request, CreateSystem $createSystem): RedirectResponse
+    {
+        /** @var array{name: string, description?: string|null} $attributes */
+        $attributes = $request->validated();
+
+        $system = $createSystem->handle($this->user($request), $attributes);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('System created.')]);
+
+        return to_route('systems.show', $system);
+    }
+
+    /**
+     * Show a system and its members.
+     */
+    public function show(Request $request, System $system): Response
+    {
+        return Inertia::render('systems/show', [
+            'system' => $system->only(['id', 'name', 'description']),
+            'members' => $system->members()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
+                ->map(fn (User $member) => $member->only(['id', 'name', 'email'])),
+            'canManage' => Gate::forUser($this->user($request))->allows('update', $system),
+        ]);
+    }
+
+    /**
+     * Show the form to edit a system.
+     */
+    public function edit(System $system): Response
+    {
+        Gate::authorize('update', $system);
+
+        return Inertia::render('systems/edit', [
+            'system' => $system->only(['id', 'name', 'description']),
+        ]);
+    }
+
+    /**
+     * Update a system's name and description.
+     */
+    public function update(UpdateSystemRequest $request, System $system): RedirectResponse
+    {
+        $system->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('System updated.')]);
+
+        return to_route('systems.show', $system);
+    }
+
+    /**
+     * Remove a system. Its memberships go with it; nobody is notified.
+     */
+    public function destroy(DestroySystemRequest $request, System $system): RedirectResponse
+    {
+        $system->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('System removed.')]);
+
+        return to_route('systems.index');
+    }
+
+    private function user(Request $request): User
+    {
+        /** @var User */
+        return $request->user();
+    }
+}

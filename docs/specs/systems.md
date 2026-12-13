@@ -13,7 +13,7 @@ editing and removing systems.
   incident or active maintenances, and its history.
 - A member can edit the system's name and description.
 - A member can remove the system. Removal is never a single click: the member must
-  **confirm it explicitly** before anything is removed.
+  **confirm it explicitly** by typing the system's name exactly before anything is removed.
 - Removing a system also removes its memberships, every subscription to it (from users and
   from systems) and every subscription it has to other systems. Nobody is notified.
 
@@ -29,6 +29,8 @@ editing and removing systems.
 ## Edge cases and errors
 - Creating or renaming to a name that already exists: refused with a validation error.
 - A non-member trying to edit or remove a system: refused (forbidden).
+- Removing without typing the system's exact name: refused with a validation error, nothing
+  is removed.
 - Removing a system with an active event: refused, with a message naming the event.
 - Removing a system that other systems are subscribed to: allowed. The people of those
   systems stop hearing about this system's events. The confirmation warns about it,
