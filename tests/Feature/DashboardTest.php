@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Incident;
+use App\Models\IncidentUpdate;
 use App\Models\Maintenance;
 use App\Models\System;
 use App\Models\User;
@@ -84,11 +85,11 @@ test('the dashboard lists open incidents and scheduled or in-progress maintenanc
             ->where('openIncidents.0.id', $incident->id)
             ->where('openIncidents.0.title', 'API is down')
             ->where('openIncidents.0.system', ['id' => $system->id, 'name' => 'Payments API'])
-            ->has('upcomingMaintenances', 2)
-            ->where('upcomingMaintenances.0.id', $now->id)
-            ->where('upcomingMaintenances.0.status', 'in_progress')
-            ->where('upcomingMaintenances.1.id', $later->id)
-            ->where('upcomingMaintenances.1.system', ['id' => $system->id, 'name' => 'Payments API']));
+            ->has('maintenances', 2)
+            ->where('maintenances.0.id', $now->id)
+            ->where('maintenances.0.status', 'in_progress')
+            ->where('maintenances.1.id', $later->id)
+            ->where('maintenances.1.system', ['id' => $system->id, 'name' => 'Payments API']));
 });
 
 test('with nothing going on the dashboard has no incidents or maintenances', function () {
@@ -99,5 +100,27 @@ test('with nothing going on the dashboard has no incidents or maintenances', fun
         ->assertInertia(fn (Assert $page) => $page
             ->where('systems.0.status', 'operational')
             ->has('openIncidents', 0)
-            ->has('upcomingMaintenances', 0));
+            ->has('maintenances', 0));
+});
+
+test('each open incident shows its latest update and whether the user can act on it', function () {
+    $user = User::factory()->create();
+    $mine = System::factory()->withMember($user)->create(['name' => 'Database']);
+    $other = System::factory()->withMember(User::factory()->create())->create(['name' => 'API']);
+    $incident = Incident::factory()->for($mine)->create(['created_at' => now()->subHour()]);
+    IncidentUpdate::factory()->for($incident)->create(['message' => 'Looking into it', 'created_at' => now()->subMinutes(30)]);
+    IncidentUpdate::factory()->for($incident)->create(['message' => 'Fix deployed', 'created_at' => now()->subMinutes(5)]);
+    Incident::factory()->for($other)->create(['created_at' => now()]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('openIncidents', 2)
+            ->where('openIncidents.0.system.name', 'API')
+            ->where('openIncidents.0.can_manage', false)
+            ->where('openIncidents.0.latest_update', null)
+            ->where('openIncidents.1.id', $incident->id)
+            ->where('openIncidents.1.can_manage', true)
+            ->where('openIncidents.1.updates_count', 2)
+            ->where('openIncidents.1.latest_update.message', 'Fix deployed'));
 });

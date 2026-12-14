@@ -32,9 +32,13 @@ export type PastIncident = {
     resolved_at: string;
 };
 
-export type OpenIncidentSummary = {
+export type FeedIncident = {
     id: number;
     title: string;
+    description: string;
     created_at: string;
+    updates_count: number;
+    latest_update: { message: string; created_at: string } | null;
+    can_manage: boolean;
     system: { id: number; name: string };
 };

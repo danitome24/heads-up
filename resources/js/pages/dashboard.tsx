@@ -1,32 +1,25 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    CircleAlert,
-    CircleCheck,
-    Server,
-    ShieldCheck,
-    Wrench,
-} from 'lucide-react';
-import EmptyState from '@/components/empty-state';
-import PageHeader from '@/components/page-header';
-import SystemList from '@/components/system-list';
-import TabsNav from '@/components/tabs-nav';
+import { CalendarCheck, CircleCheck } from 'lucide-react';
+import EventCard from '@/components/event-card';
+import SystemStatusBadge from '@/components/system-status-badge';
 import { Button } from '@/components/ui/button';
-import UpcomingMaintenances from '@/components/upcoming-maintenances';
 import { useTab } from '@/hooks/use-tab';
 import { formatDateTime } from '@/lib/format-date';
+import { relativeTime } from '@/lib/relative-time';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes';
-import { create, index } from '@/routes/systems';
+import { report } from '@/routes';
+import { index as systemsIndex, show as showSystem } from '@/routes/systems';
 import { show as showIncident } from '@/routes/systems/incidents';
+import { show as showMaintenance } from '@/routes/systems/maintenances';
 import type {
-    OpenIncidentSummary,
+    FeedIncident,
     SystemOverview,
     SystemStatus,
     UpcomingMaintenance,
 } from '@/types';
 
-const tabValues = ['status', 'yours', 'incidents', 'maintenances'] as const;
-type Tab = (typeof tabValues)[number];
+const scopes = ['everything', 'yours'] as const;
+type Scope = (typeof scopes)[number];
 
 const severity: Record<SystemStatus, number> = {
     incident: 0,
@@ -34,287 +27,344 @@ const severity: Record<SystemStatus, number> = {
     operational: 2,
 };
 
-function StatusBanner({
-    systems,
-    onShow,
+const dayFormatter = new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+});
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+    timeStyle: 'short',
+});
+
+function SectionTitle({
+    children,
+    aside,
 }: {
-    systems: SystemOverview[];
-    onShow: (tab: Tab) => void;
+    children: React.ReactNode;
+    aside?: React.ReactNode;
 }) {
-    const affected = (status: SystemStatus) =>
-        systems.filter((system) => system.status === status);
-    const incidents = affected('incident');
-    const maintenances = affected('under_maintenance');
-
-    const banner =
-        incidents.length > 0
-            ? {
-                  icon: CircleAlert,
-                  title:
-                      incidents.length === 1
-                          ? '1 system has an incident'
-                          : `${incidents.length} systems have an incident`,
-                  names: incidents,
-                  action: { label: 'See incidents', tab: 'incidents' as Tab },
-                  className:
-                      'border-red-200 bg-red-50 text-red-950 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-50',
-                  iconClassName: 'text-red-600 dark:text-red-400',
-              }
-            : maintenances.length > 0
-              ? {
-                    icon: Wrench,
-                    title:
-                        maintenances.length === 1
-                            ? '1 system is under maintenance'
-                            : `${maintenances.length} systems are under maintenance`,
-                    names: maintenances,
-                    action: {
-                        label: 'See maintenances',
-                        tab: 'maintenances' as Tab,
-                    },
-                    className:
-                        'border-sky-200 bg-sky-50 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-50',
-                    iconClassName: 'text-sky-600 dark:text-sky-400',
-                }
-              : {
-                    icon: CircleCheck,
-                    title: 'All systems operational',
-                    names: [],
-                    action: null,
-                    className:
-                        'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-50',
-                    iconClassName: 'text-emerald-600 dark:text-emerald-400',
-                };
-
-    const action = banner.action;
-
     return (
-        <div
-            className={cn(
-                'flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4',
-                banner.className,
-            )}
-        >
-            <div className="flex items-center gap-3">
-                <banner.icon
-                    className={cn('size-6 shrink-0', banner.iconClassName)}
-                />
-                <div>
-                    <p className="font-semibold">{banner.title}</p>
-                    <p className="text-sm opacity-80">
-                        {banner.names.length > 0
-                            ? [
-                                  banner.names.map((s) => s.name).join(' · '),
-                                  incidents.length > 0 &&
-                                      maintenances.length > 0 &&
-                                      `${maintenances.length} more under maintenance`,
-                              ]
-                                  .filter(Boolean)
-                                  .join(' — ')
-                            : `${systems.length} ${systems.length === 1 ? 'system' : 'systems'} monitored`}
-                    </p>
-                </div>
-            </div>
-            {action && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="bg-background/60"
-                    onClick={() => onShow(action.tab)}
-                >
-                    {action.label}
-                </Button>
-            )}
+        <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                {children}
+            </h2>
+            {aside}
         </div>
     );
 }
 
-export default function Dashboard({
+function summary(incidents: number, inProgress: number): string {
+    if (incidents === 0 && inProgress === 0) {
+        return 'All quiet. Every system is operational.';
+    }
+
+    return [
+        incidents > 0 &&
+            `${incidents} open ${incidents === 1 ? 'incident' : 'incidents'}`,
+        inProgress > 0 &&
+            `${inProgress} ${inProgress === 1 ? 'maintenance' : 'maintenances'} in progress`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+export default function Now({
     systems,
     openIncidents,
-    upcomingMaintenances,
+    maintenances,
 }: {
     systems: SystemOverview[];
-    openIncidents: OpenIncidentSummary[];
-    upcomingMaintenances: UpcomingMaintenance[];
+    openIncidents: FeedIncident[];
+    maintenances: UpcomingMaintenance[];
 }) {
-    const [tab, setTab] = useTab<Tab>('dashboard-tab', tabValues, 'status');
-    const yours = systems.filter((s) => s.is_member || s.is_subscribed);
-    const bySeverity = [...systems].sort(
-        (a, b) => severity[a.status] - severity[b.status],
+    const [scope, setScope] = useTab<Scope>('now-scope', scopes, 'everything');
+    const yours = new Set(
+        systems.filter((s) => s.is_member || s.is_subscribed).map((s) => s.id),
     );
+    const inScope = (systemId: number) =>
+        scope === 'everything' || yours.has(systemId);
+
+    const incidents = openIncidents.filter((i) => inScope(i.system.id));
+    const inProgress = maintenances.filter(
+        (m) => m.status === 'in_progress' && inScope(m.system.id),
+    );
+    const scheduled = maintenances.filter(
+        (m) => m.status === 'scheduled' && inScope(m.system.id),
+    );
+    const shownSystems = systems
+        .filter((s) => inScope(s.id))
+        .sort((a, b) => severity[a.status] - severity[b.status]);
+    const quiet = incidents.length === 0 && inProgress.length === 0;
 
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex max-w-5xl flex-col gap-6 p-4">
-                <PageHeader
-                    title="Dashboard"
-                    description="Is everything OK, and what is coming up"
-                    actions={
-                        <Button asChild>
-                            <Link href={create()}>New system</Link>
-                        </Button>
-                    }
-                />
-
-                <StatusBanner systems={systems} onShow={setTab} />
-
-                <TabsNav
-                    label="Dashboard"
-                    value={tab}
-                    onChange={setTab}
-                    items={[
-                        { value: 'status', label: 'All systems' },
-                        {
-                            value: 'yours',
-                            label: 'Your systems',
-                            count: yours.length,
-                        },
-                        {
-                            value: 'incidents',
-                            label: 'Open incidents',
-                            count: openIncidents.length,
-                        },
-                        {
-                            value: 'maintenances',
-                            label: 'Maintenances',
-                            count: upcomingMaintenances.length,
-                        },
-                    ]}
-                />
-
-                <div role="tabpanel">
-                    {tab === 'status' &&
-                        (systems.length === 0 ? (
-                            <EmptyState
-                                icon={Server}
-                                title="No systems yet"
-                                actions={
-                                    <Button asChild>
-                                        <Link href={create()}>
-                                            Create the first system
-                                        </Link>
-                                    </Button>
-                                }
+            <Head title="Now" />
+            <div className="flex flex-col gap-10">
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-1">
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            Now
+                        </h1>
+                        <p
+                            className={cn(
+                                'text-sm',
+                                incidents.length > 0
+                                    ? 'text-red-700 dark:text-red-400'
+                                    : 'text-muted-foreground',
+                            )}
+                        >
+                            {summary(incidents.length, inProgress.length)}
+                        </p>
+                    </div>
+                    <div
+                        role="radiogroup"
+                        aria-label="Show"
+                        className="inline-flex rounded-lg border p-0.5 text-sm"
+                    >
+                        {scopes.map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                role="radio"
+                                aria-checked={scope === value}
+                                onClick={() => setScope(value)}
+                                className={cn(
+                                    'rounded-md px-3 py-1 font-medium transition-colors',
+                                    scope === value
+                                        ? 'bg-foreground text-background'
+                                        : 'text-muted-foreground hover:text-foreground',
+                                )}
                             >
-                                A system is anything that can have an incident
-                                or a maintenance: a service, a database, a
-                                website.
-                            </EmptyState>
-                        ) : (
-                            <div className="space-y-3">
-                                <p className="text-sm text-muted-foreground">
-                                    Every system and its status right now.
-                                    Affected systems come first.
-                                </p>
-                                <SystemList systems={bySeverity} />
-                            </div>
+                                {value === 'everything'
+                                    ? 'Everything'
+                                    : `Your systems (${yours.size})`}
+                            </button>
                         ))}
+                    </div>
+                </header>
 
-                    {tab === 'yours' &&
-                        (yours.length === 0 ? (
-                            <EmptyState
-                                icon={Server}
-                                title="You don't follow any system yet"
-                                actions={
-                                    <>
-                                        <Button asChild>
-                                            <Link href={create()}>
-                                                Create a system
-                                            </Link>
-                                        </Button>
-                                        <Button variant="outline" asChild>
-                                            <Link href={index()}>
-                                                Browse systems
-                                            </Link>
-                                        </Button>
-                                    </>
-                                }
-                            >
-                                <p>
-                                    <strong className="text-foreground">
-                                        Members
-                                    </strong>{' '}
-                                    are a system's team: they publish its
-                                    incidents and maintenances. Create a system
-                                    to become its first member.
+                <section className="space-y-3">
+                    <SectionTitle>Happening now</SectionTitle>
+                    {quiet ? (
+                        <div className="flex items-center gap-3 rounded-xl border border-dashed px-5 py-6">
+                            <CircleCheck className="size-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <div className="text-sm">
+                                <p className="font-medium">
+                                    Nothing is happening right now.
                                 </p>
-                                <p className="mt-2">
-                                    <strong className="text-foreground">
-                                        Subscribers
-                                    </strong>{' '}
-                                    just want to know: open any system and
-                                    subscribe to it.
+                                <p className="text-muted-foreground">
+                                    If something breaks on one of your systems,{' '}
+                                    <Link
+                                        href={report({
+                                            query: { type: 'incident' },
+                                        })}
+                                        className="font-medium text-foreground underline underline-offset-4"
+                                    >
+                                        report an incident
+                                    </Link>
+                                    .
                                 </p>
-                            </EmptyState>
-                        ) : (
-                            <div className="space-y-3">
-                                <p className="text-sm text-muted-foreground">
-                                    Systems you are a member of or subscribed
-                                    to. You are emailed about their incidents
-                                    and maintenances.
-                                </p>
-                                <SystemList systems={yours} />
                             </div>
-                        ))}
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {incidents.map((incident) => {
+                                const href = showIncident({
+                                    system: incident.system.id,
+                                    incident: incident.id,
+                                });
 
-                    {tab === 'incidents' &&
-                        (openIncidents.length === 0 ? (
-                            <EmptyState
-                                icon={ShieldCheck}
-                                title="No open incidents"
-                            >
-                                When a member publishes an incident on a system,
-                                it shows up here until it is resolved.
-                            </EmptyState>
-                        ) : (
-                            <ul className="divide-y overflow-hidden rounded-xl border">
-                                {openIncidents.map((incident) => (
-                                    <li key={incident.id}>
-                                        <Link
-                                            href={showIncident({
-                                                system: incident.system.id,
-                                                incident: incident.id,
-                                            })}
-                                            className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50"
-                                        >
-                                            <div className="min-w-0 space-y-0.5">
-                                                <p className="truncate font-medium">
-                                                    {incident.title}
-                                                </p>
-                                                <p className="truncate text-sm text-muted-foreground">
-                                                    {incident.system.name} ·
-                                                    open since{' '}
-                                                    {formatDateTime(
-                                                        incident.created_at,
+                                return (
+                                    <EventCard
+                                        key={`incident-${incident.id}`}
+                                        kind="incident"
+                                        system={incident.system}
+                                        when={`Opened ${relativeTime(incident.created_at)}`}
+                                        title={incident.title}
+                                        href={href}
+                                        actions={
+                                            incident.can_manage ? (
+                                                <Button size="sm" asChild>
+                                                    <Link href={href}>
+                                                        Add update or resolve
+                                                    </Link>
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    asChild
+                                                >
+                                                    <Link href={href}>
+                                                        Follow it
+                                                    </Link>
+                                                </Button>
+                                            )
+                                        }
+                                    >
+                                        {incident.latest_update ? (
+                                            <div className="border-l-2 pl-3 text-sm">
+                                                <p className="text-xs text-muted-foreground">
+                                                    Latest update ·{' '}
+                                                    {relativeTime(
+                                                        incident.latest_update
+                                                            .created_at,
                                                     )}
+                                                    {incident.updates_count >
+                                                        1 &&
+                                                        ` · ${incident.updates_count} updates`}
+                                                </p>
+                                                <p className="line-clamp-2">
+                                                    {
+                                                        incident.latest_update
+                                                            .message
+                                                    }
                                                 </p>
                                             </div>
-                                            <CircleAlert className="size-5 shrink-0 text-red-600 dark:text-red-400" />
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        ))}
-
-                    {tab === 'maintenances' && (
-                        <UpcomingMaintenances
-                            maintenances={upcomingMaintenances}
-                            emptyMessage="No maintenances scheduled"
-                        />
+                                        ) : (
+                                            <p className="line-clamp-2 text-sm text-muted-foreground">
+                                                {incident.description}
+                                            </p>
+                                        )}
+                                    </EventCard>
+                                );
+                            })}
+                            {inProgress.map((maintenance) => (
+                                <EventCard
+                                    key={`maintenance-${maintenance.id}`}
+                                    kind="maintenance"
+                                    system={maintenance.system}
+                                    when={`Until about ${formatDateTime(maintenance.estimated_end)}`}
+                                    title={maintenance.title}
+                                    href={showMaintenance({
+                                        system: maintenance.system.id,
+                                        maintenance: maintenance.id,
+                                    })}
+                                >
+                                    <p className="text-sm text-muted-foreground">
+                                        Started{' '}
+                                        {relativeTime(
+                                            maintenance.scheduled_start,
+                                        )}
+                                    </p>
+                                </EventCard>
+                            ))}
+                        </div>
                     )}
-                </div>
+                </section>
+
+                <section className="space-y-3">
+                    <SectionTitle
+                        aside={
+                            <Link
+                                href={report({
+                                    query: { type: 'maintenance' },
+                                })}
+                                className="text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                Schedule maintenance
+                            </Link>
+                        }
+                    >
+                        Coming up
+                    </SectionTitle>
+                    {scheduled.length === 0 ? (
+                        <div className="flex items-center gap-3 rounded-xl border border-dashed px-5 py-4 text-sm text-muted-foreground">
+                            <CalendarCheck className="size-5 shrink-0" />
+                            No maintenance scheduled.
+                        </div>
+                    ) : (
+                        <ol className="divide-y overflow-hidden rounded-xl border">
+                            {scheduled.map((maintenance) => (
+                                <li key={maintenance.id}>
+                                    <Link
+                                        href={showMaintenance({
+                                            system: maintenance.system.id,
+                                            maintenance: maintenance.id,
+                                        })}
+                                        className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50"
+                                    >
+                                        <div className="w-32 shrink-0">
+                                            <p className="text-sm font-semibold">
+                                                {dayFormatter.format(
+                                                    new Date(
+                                                        maintenance.scheduled_start,
+                                                    ),
+                                                )}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground tabular-nums">
+                                                {timeFormatter.format(
+                                                    new Date(
+                                                        maintenance.scheduled_start,
+                                                    ),
+                                                )}
+                                                –
+                                                {timeFormatter.format(
+                                                    new Date(
+                                                        maintenance.estimated_end,
+                                                    ),
+                                                )}
+                                            </p>
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate font-medium">
+                                                {maintenance.title}
+                                            </p>
+                                            <p className="truncate text-sm text-muted-foreground">
+                                                {maintenance.system.name} ·{' '}
+                                                {relativeTime(
+                                                    maintenance.scheduled_start,
+                                                )}
+                                            </p>
+                                        </div>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+
+                <section className="space-y-3">
+                    <SectionTitle
+                        aside={
+                            <Link
+                                href={systemsIndex()}
+                                className="text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                All systems
+                            </Link>
+                        }
+                    >
+                        Systems
+                    </SectionTitle>
+                    {shownSystems.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            {scope === 'yours'
+                                ? 'You are not a member of or subscribed to any system yet. Open a system to subscribe, or create one.'
+                                : 'No systems yet.'}
+                        </p>
+                    ) : (
+                        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {shownSystems.map((system) => (
+                                <li key={system.id}>
+                                    <Link
+                                        href={showSystem(system.id)}
+                                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted/50"
+                                    >
+                                        <span className="truncate text-sm font-medium">
+                                            {system.name}
+                                        </span>
+                                        <SystemStatusBadge
+                                            status={system.status}
+                                            className="text-xs"
+                                        />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             </div>
         </>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};
