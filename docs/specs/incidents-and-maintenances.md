@@ -10,7 +10,8 @@ in them is an event that its [audience](who-needs-to-know.md) is
 ## Behavior
 
 ### Incidents
-- A [member](members.md) of a system can publish an incident on it, with a title and a description.
+- A [member](members.md) of a system can publish an incident on it, with a title and a
+  description, from [Report](dashboard.md).
   It starts as `open`.
 - While it is open, a member can add an **incident update**: a timestamped message
   reporting progress. Updates are listed in order.
@@ -23,7 +24,8 @@ open ──► resolved
 
 ### Maintenances
 - A member of a system can publish a maintenance on it, with a title, a description, a
-  **scheduled start** and an **estimated end**. It starts as `scheduled`.
+  **scheduled start** and an **estimated end**, from [Report](dashboard.md). It starts as
+  `scheduled`.
 - While it is `scheduled`, the title, description, scheduled start and estimated end can be
   updated, and it can be cancelled (`cancelled`).
 - At the scheduled start it moves to `in_progress` on its own (through the scheduler).
@@ -39,7 +41,8 @@ scheduled ──► in_progress ──► completed
 
 ## Business rules
 - Only members of the system can publish, update, resolve, complete or cancel its incidents
-  and maintenances. Anyone logged in can read them.
+  and maintenances. Anyone logged in can read them; guests cannot. A system's
+  [status](dashboard.md) is derived from its open incident and in-progress maintenances.
 - An incident or a maintenance affects exactly **one** system. Its impact reaches the systems
   directly subscribed to it, not a list of affected systems.
 - A system has at most one `open` incident at a time, so there is a single place to follow it.

@@ -21,24 +21,28 @@ use Inertia\Response;
 class SystemController extends Controller
 {
     /**
-     * List every system, or only those the user is a member of (`?filter=mine`) or subscribed to (`?filter=subscribed`).
+     * List every system, the ones the user is a member of first, with their status.
      */
     public function index(Request $request): Response
     {
         $user = $this->user($request);
-        $filter = in_array($request->query('filter'), ['mine', 'subscribed'], true) ? $request->query('filter') : 'all';
         $isUser = fn ($query) => $query->whereKey($user->getKey());
 
         return Inertia::render('systems/index', [
             'systems' => System::query()
-                ->when($filter === 'mine', fn ($query) => $query->whereHas('members', $isUser))
-                ->when($filter === 'subscribed', fn ($query) => $query->whereHas('userSubscribers', $isUser))
+                ->withStatus()
                 ->withCount('members')
                 ->withExists(['members as is_member' => $isUser])
                 ->withExists(['userSubscribers as is_subscribed' => $isUser])
+                ->orderByDesc('is_member')
                 ->orderBy('name')
-                ->get(['id', 'name', 'description']),
-            'filter' => $filter,
+                ->get(['id', 'name', 'description'])
+                ->map(fn (System $system) => [
+                    ...$system->toStatusArray(),
+                    'members_count' => $system->getAttribute('members_count'),
+                    'is_member' => (bool) $system->getAttribute('is_member'),
+                    'is_subscribed' => (bool) $system->getAttribute('is_subscribed'),
+                ]),
         ]);
     }
 
@@ -78,7 +82,7 @@ class SystemController extends Controller
         $openIncident = $system->openIncident()->first();
 
         return Inertia::render('systems/show', [
-            'system' => $system->only(['id', 'name', 'description']),
+            'system' => $system->toStatusArray(),
             'members' => $system->members()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
                 ->map(fn (User $member) => $member->only(['id', 'name', 'email'])),
             'canManage' => $canManage,

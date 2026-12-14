@@ -15,3 +15,10 @@ export type Maintenance = {
     completed_at: string | null;
     cancelled_at: string | null;
 };
+
+export type UpcomingMaintenance = Pick<
+    Maintenance,
+    'id' | 'title' | 'status' | 'scheduled_start' | 'estimated_end'
+> & {
+    system: { id: number; name: string };
+};

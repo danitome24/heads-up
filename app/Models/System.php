@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Enums\IncidentStatus;
+use App\Enums\MaintenanceStatus;
+use App\Enums\SystemStatus;
 use Database\Factories\SystemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -109,5 +112,47 @@ class System extends Model
     public function maintenances(): HasMany
     {
         return $this->hasMany(Maintenance::class);
+    }
+
+    /**
+     * Load what the system's status is derived from, so listing many systems takes one query.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithStatus(Builder $query): void
+    {
+        $query->withExists([
+            'openIncident as has_open_incident',
+            'maintenances as has_maintenance_in_progress' => fn ($query) => $query->where('status', MaintenanceStatus::InProgress),
+        ]);
+    }
+
+    /**
+     * The system's current status: the only place it is derived. Uses what `withStatus()` loaded, or queries it.
+     */
+    public function status(): SystemStatus
+    {
+        $attributes = $this->getAttributes();
+
+        return SystemStatus::derive(
+            (bool) ($attributes['has_open_incident'] ?? $this->openIncident()->exists()),
+            (bool) ($attributes['has_maintenance_in_progress']
+                ?? $this->maintenances()->where('status', MaintenanceStatus::InProgress)->exists()),
+        );
+    }
+
+    /**
+     * The system with its current status, as status lists show it.
+     *
+     * @return array{id: int, name: string, description: string|null, status: string}
+     */
+    public function toStatusArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'description' => $this->description,
+            'status' => $this->status()->value,
+        ];
     }
 }

@@ -1,18 +1,22 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentUpdateController;
 use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\SystemMemberController;
 use App\Http\Controllers\SystemSubscriptionController;
 use App\Http\Controllers\UserSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('report', ReportController::class)->name('report');
 
     Route::resource('systems', SystemController::class);
 

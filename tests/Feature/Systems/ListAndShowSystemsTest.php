@@ -18,7 +18,8 @@ test('any logged-in user can list systems', function () {
             ->component('systems/index')
             ->has('systems', 1)
             ->where('systems.0.name', 'Payments API')
-            ->where('systems.0.members_count', 1));
+            ->where('systems.0.members_count', 1)
+            ->where('systems.0.status', 'operational'));
 });
 
 test('any logged-in user can see a system and its members', function () {
