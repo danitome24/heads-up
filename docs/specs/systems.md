@@ -16,8 +16,9 @@ editing and removing systems.
   systems.
 - A system's page shows its status and how the user relates to it (member, subscribed or not
   notified), with tabs for its activity (open incident, maintenances and history), its
-  subscriptions (the systems it is subscribed to and the systems subscribed to it), its team
-  and, for members, its settings (edit and remove). See [Now and reporting](dashboard.md).
+  subscriptions (its user subscribers, the systems subscribed to it and the systems it is
+  subscribed to), its team and, for members, its settings (edit and remove). See
+  [Now and reporting](dashboard.md).
 - A member can edit the system's name and description.
 - A member can remove the system. Removal is never a single click: the member must
   **confirm it explicitly** by typing the system's name exactly before anything is removed.

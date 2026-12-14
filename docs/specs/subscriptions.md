@@ -15,11 +15,15 @@ system is for its [members](members.md).
   "Subscribed".
 - A member of a system can subscribe that system to another system, and remove that
   subscription.
-- A system's page shows the systems it is subscribed to and the systems subscribed to it.
+- A system's page shows its user subscribers, its system subscribers (the systems subscribed to
+  it) and the systems it is subscribed to. The logged-in user is marked "(you)".
 
 ## Business rules
 - A user manages only their own subscriptions. A user cannot subscribe or unsubscribe another
   user.
+- Any logged-in user sees a system's user subscribers by name and email, like its
+  [members](members.md). Members cannot remove a user subscriber: only the user themself can
+  unsubscribe.
 - Only members of the subscribing system manage its system subscriptions. "Checkout is
   subscribed to API" is decided by Checkout's members, not API's.
 - A user cannot subscribe to a system they are a [member](members.md) of: members already

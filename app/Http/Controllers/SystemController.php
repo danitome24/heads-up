@@ -70,7 +70,7 @@ class SystemController extends Controller
     }
 
     /**
-     * Show a system, its members, its subscriptions, its open incident and its incident history.
+     * Show a system, its members, its user subscribers, its system subscriptions, its open incident and its incident history.
      */
     public function show(Request $request, System $system, IncidentDetails $incidentDetails): Response
     {
@@ -89,6 +89,8 @@ class SystemController extends Controller
             'canManageSubscriptions' => $canManageSubscriptions,
             'isSubscribed' => $system->hasUserSubscriber($user),
             'subscribedTo' => $subscribedTo,
+            'userSubscribers' => $system->userSubscribers()->orderBy('name')->get(['users.id', 'users.name', 'users.email'])
+                ->map(fn (User $subscriber) => $subscriber->only(['id', 'name', 'email'])),
             'subscribers' => $system->systemSubscribers()->orderBy('name')->get(['systems.id', 'systems.name'])
                 ->map(fn (System $other) => $other->only(['id', 'name'])),
             'subscribableSystems' => $canManageSubscriptions

@@ -4,6 +4,7 @@ import AddMemberForm from '@/components/add-member-form';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import UserRow from '@/components/user-row';
 import type { Member, System } from '@/types';
 
 /** A system's team: its members and, for members, the forms to add, remove or leave. */
@@ -31,56 +32,46 @@ export default function SystemMembers({
                     const isMe = member.id === auth.user.id;
 
                     return (
-                        <li
+                        <UserRow
                             key={member.id}
-                            className="flex items-center justify-between gap-4 p-4"
-                        >
-                            <div className="min-w-0">
-                                <p className="font-medium">
-                                    {member.name}
-                                    {isMe && (
-                                        <span className="text-muted-foreground">
-                                            {' '}
-                                            (you)
-                                        </span>
-                                    )}
-                                </p>
-                                <p className="truncate text-sm text-muted-foreground">
-                                    {member.email}
-                                </p>
-                            </div>
-                            {canRemove && (
-                                <Form
-                                    {...SystemMemberController.destroy.form({
-                                        system,
-                                        member,
-                                    })}
-                                    options={{ preserveScroll: true }}
-                                    onBefore={() =>
-                                        confirm(
-                                            isMe
-                                                ? `Leave ${system.name}?`
-                                                : `Remove ${member.name} from ${system.name}?`,
-                                        )
-                                    }
-                                >
-                                    {({ processing }) => (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={processing}
-                                            data-test={
+                            user={member}
+                            isMe={isMe}
+                            action={
+                                canRemove && (
+                                    <Form
+                                        {...SystemMemberController.destroy.form(
+                                            {
+                                                system,
+                                                member,
+                                            },
+                                        )}
+                                        options={{ preserveScroll: true }}
+                                        onBefore={() =>
+                                            confirm(
                                                 isMe
-                                                    ? 'leave-system-button'
-                                                    : 'remove-member-button'
-                                            }
-                                        >
-                                            {isMe ? 'Leave' : 'Remove'}
-                                        </Button>
-                                    )}
-                                </Form>
-                            )}
-                        </li>
+                                                    ? `Leave ${system.name}?`
+                                                    : `Remove ${member.name} from ${system.name}?`,
+                                            )
+                                        }
+                                    >
+                                        {({ processing }) => (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={processing}
+                                                data-test={
+                                                    isMe
+                                                        ? 'leave-system-button'
+                                                        : 'remove-member-button'
+                                                }
+                                            >
+                                                {isMe ? 'Leave' : 'Remove'}
+                                            </Button>
+                                        )}
+                                    </Form>
+                                )
+                            }
+                        />
                     );
                 })}
             </ul>
