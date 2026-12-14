@@ -1,17 +1,17 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentUpdateController;
 use App\Http\Controllers\MaintenanceController;
-use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SystemController;
 use App\Http\Controllers\SystemMemberController;
 use App\Http\Controllers\SystemSubscriptionController;
 use App\Http\Controllers\UserSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', StatusPageController::class)->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

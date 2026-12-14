@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { CalendarCheck } from 'lucide-react';
+import EmptyState from '@/components/empty-state';
 import MaintenanceStatusBadge from '@/components/maintenance-status-badge';
 import { formatDateTime } from '@/lib/format-date';
 import { show } from '@/routes/systems/maintenances';
@@ -21,7 +23,11 @@ export default function UpcomingMaintenances({
     emptyMessage: string;
 }) {
     if (maintenances.length === 0) {
-        return <p className="text-sm text-muted-foreground">{emptyMessage}</p>;
+        return (
+            <EmptyState icon={CalendarCheck} title={emptyMessage}>
+                Members announce planned work here before it starts.
+            </EmptyState>
+        );
     }
 
     const days = new Map<string, UpcomingMaintenance[]>();
@@ -38,7 +44,7 @@ export default function UpcomingMaintenances({
                     <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                         {day}
                     </h3>
-                    <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
+                    <ul className="divide-y overflow-hidden rounded-xl border">
                         {items.map((maintenance) => (
                             <li key={maintenance.id}>
                                 <Link
@@ -46,7 +52,7 @@ export default function UpcomingMaintenances({
                                         system: maintenance.system.id,
                                         maintenance: maintenance.id,
                                     })}
-                                    className="flex items-center justify-between gap-4 p-4 hover:bg-accent"
+                                    className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50"
                                 >
                                     <div className="min-w-0">
                                         <p className="truncate font-medium">

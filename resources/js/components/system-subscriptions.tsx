@@ -108,7 +108,7 @@ function SystemList({
     }
 
     return (
-        <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
+        <ul className="divide-y overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
             {systems.map((other) => (
                 <li
                     key={other.id}

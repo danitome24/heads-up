@@ -22,7 +22,7 @@ export default function SystemMaintenances({
     const history = maintenances.filter((m) => !active.includes(m));
 
     const list = (items: Maintenance[]) => (
-        <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
+        <ul className="divide-y overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
             {items.map((maintenance) => (
                 <li key={maintenance.id}>
                     <Link

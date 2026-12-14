@@ -19,7 +19,7 @@ export default function IncidentHistory({
     }
 
     return (
-        <ul className="divide-y rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
+        <ul className="divide-y overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
             {incidents.map((incident) => (
                 <li key={incident.id} className="p-4">
                     <Link

@@ -14,7 +14,7 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
-     * The user's own space: the systems they are a member of or subscribed to, and what is going on in them.
+     * The status of every system, the user's own systems, open incidents and upcoming maintenances.
      */
     public function __invoke(Request $request, UpcomingMaintenances $upcomingMaintenances): Response
     {
@@ -22,17 +22,20 @@ class DashboardController extends Controller
         $user = $request->user();
         $isUser = fn ($query) => $query->whereKey($user->getKey());
 
-        $memberOf = System::query()->withStatus()->whereHas('members', $isUser)->orderBy('name')->get(['id', 'name', 'description']);
-        $subscribedTo = System::query()->withStatus()->whereHas('userSubscribers', $isUser)->orderBy('name')->get(['id', 'name', 'description']);
-        /** @var list<int> $systemIds */
-        $systemIds = $memberOf->concat($subscribedTo)->pluck('id')->all();
-
         return Inertia::render('dashboard', [
-            'memberSystems' => $memberOf->map(fn (System $system) => $system->toStatusArray()),
-            'subscribedSystems' => $subscribedTo->map(fn (System $system) => $system->toStatusArray()),
+            'systems' => System::query()
+                ->withStatus()
+                ->withExists(['members as is_member' => $isUser])
+                ->withExists(['userSubscribers as is_subscribed' => $isUser])
+                ->orderBy('name')
+                ->get(['id', 'name', 'description'])
+                ->map(fn (System $system) => [
+                    ...$system->toStatusArray(),
+                    'is_member' => (bool) $system->getAttribute('is_member'),
+                    'is_subscribed' => (bool) $system->getAttribute('is_subscribed'),
+                ]),
             'openIncidents' => Incident::query()
                 ->where('status', IncidentStatus::Open)
-                ->whereIn('system_id', $systemIds)
                 ->with('system:id,name')
                 ->latest()
                 ->latest('id')
@@ -43,7 +46,7 @@ class DashboardController extends Controller
                     'created_at' => $incident->created_at?->toIso8601String(),
                     'system' => ['id' => $incident->system->id, 'name' => $incident->system->name],
                 ]),
-            'upcomingMaintenances' => $upcomingMaintenances->get($systemIds),
+            'upcomingMaintenances' => $upcomingMaintenances->get(),
         ]);
     }
 }

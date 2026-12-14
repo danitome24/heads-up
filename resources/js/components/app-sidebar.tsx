@@ -1,13 +1,6 @@
 import { Link } from '@inertiajs/react';
-import {
-    Activity,
-    BookOpen,
-    FolderGit2,
-    LayoutGrid,
-    Server,
-} from 'lucide-react';
+import { LayoutGrid, Server } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -19,7 +12,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard, home } from '@/routes';
+import { dashboard } from '@/routes';
 import { index as systemsIndex } from '@/routes/systems';
 import type { NavItem } from '@/types';
 
@@ -33,24 +26,6 @@ const mainNavItems: NavItem[] = [
         title: 'Systems',
         href: systemsIndex(),
         icon: Server,
-    },
-    {
-        title: 'Status page',
-        href: home(),
-        icon: Activity,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
     },
 ];
 
@@ -74,7 +49,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

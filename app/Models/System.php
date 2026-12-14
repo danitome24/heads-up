@@ -142,7 +142,7 @@ class System extends Model
     }
 
     /**
-     * What anyone, logged in or not, may see of a system: never its members.
+     * The system with its current status, as status lists show it.
      *
      * @return array{id: int, name: string, description: string|null, status: string}
      */

@@ -39,8 +39,8 @@ scheduled ──► in_progress ──► completed
 
 ## Business rules
 - Only members of the system can publish, update, resolve, complete or cancel its incidents
-  and maintenances. Anyone logged in can read them; guests only see each system's
-  [status](status-page.md), derived from its open incident and in-progress maintenances.
+  and maintenances. Anyone logged in can read them; guests cannot. A system's
+  [status](dashboard.md) is derived from its open incident and in-progress maintenances.
 - An incident or a maintenance affects exactly **one** system. Its impact reaches the systems
   directly subscribed to it, not a list of affected systems.
 - A system has at most one `open` incident at a time, so there is a single place to follow it.

@@ -8,15 +8,16 @@ editing and removing systems.
 ## Behavior
 - Any logged-in user can create a system with a name and an optional description. They become
   its first [member](members.md).
-- Anyone, logged in or not, sees every system's name, description and status on the
-  [status page](status-page.md). Members and other details are never shown to guests.
+- Every system's status is shown on the [dashboard](dashboard.md). Guests see no systems.
 - Any logged-in user can list systems and see one. The systems list is a single catalogue:
   the systems the user is a member of come first, marked "Member", then the rest, sorted by
   name. Each row shows the system's status and member count, and is marked "Subscribed" if the
   user is subscribed to it. The list can be searched by name.
-- A system's page shows its status, its members, its
-  subscriptions (the systems it is subscribed to and the systems subscribed to it), its open
-  incident or active maintenances, and its history.
+- A system's page shows its status and how the user relates to it (member, subscribed or not
+  notified), with one tab each for: an overview of its open incident and scheduled or
+  in-progress maintenances; its incidents (open and history); its maintenances; its
+  subscriptions (the systems it is subscribed to and the systems subscribed to it); its
+  members; and, for members, its settings (edit and remove).
 - A member can edit the system's name and description.
 - A member can remove the system. Removal is never a single click: the member must
   **confirm it explicitly** by typing the system's name exactly before anything is removed.

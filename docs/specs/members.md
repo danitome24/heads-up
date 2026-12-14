@@ -15,8 +15,8 @@ notified, as if they were subscribed.
   case-insensitively.
 - A member can leave the system.
 - A system's page lists its members.
-- A user can see the systems they are a member of on their dashboard ("Your systems"), with
-  each one's status. The systems list shows them first, marked "Member". A user who is a
+- A user can see the systems they are a member of on their [dashboard](dashboard.md)
+  ("Your systems"), with each one's status. The systems list shows them first, marked "Member". A user who is a
   member of no system sees what a member is and how to create or browse systems.
 
 ## Business rules
