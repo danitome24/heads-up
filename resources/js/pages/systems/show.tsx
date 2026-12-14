@@ -42,6 +42,7 @@ export default function ShowSystem({
     isSubscribed,
     subscribedTo,
     subscribers,
+    userSubscribers,
     subscribableSystems,
     openIncident,
     pastIncidents,
@@ -54,6 +55,7 @@ export default function ShowSystem({
     isSubscribed: boolean;
     subscribedTo: SystemReference[];
     subscribers: SystemReference[];
+    userSubscribers: Member[];
     subscribableSystems: SystemReference[];
     openIncident: Incident | null;
     pastIncidents: PastIncident[];
@@ -71,7 +73,10 @@ export default function ShowSystem({
         {
             value: 'subscriptions',
             label: 'Subscriptions',
-            count: subscribedTo.length + subscribers.length,
+            count:
+                userSubscribers.length +
+                subscribers.length +
+                subscribedTo.length,
         },
         { value: 'team', label: 'Team', count: members.length },
         ...(canManage ? [{ value: 'settings' as Tab, label: 'Settings' }] : []),
@@ -161,6 +166,7 @@ export default function ShowSystem({
                             system={system}
                             subscribedTo={subscribedTo}
                             subscribers={subscribers}
+                            userSubscribers={userSubscribers}
                             subscribableSystems={subscribableSystems}
                             canManage={canManageSubscriptions}
                             error={errors.system}
